@@ -351,3 +351,21 @@ kbd {
 }
 .sch .ref { font-size: 11px; paint-order: stroke; stroke: #0b0f15; stroke-width: 3px; }
 .sch .seg { stroke-width: 1.6; }
+
+/* ================= 右侧面板比例 =================
+   语义比对是核心价值，占比最大；门禁按内容收缩，检查器与 BOM 次之 */
+.panel-right .gate { flex: 0 0 auto; max-height: 34%; }
+.panel-right .diff { flex: 1 1 46%; min-height: 140px; }
+.panel-right .inspector { flex: 0 1 26%; min-height: 90px; }
+.panel-right .bom { flex: 1 1 22%; min-height: 90px; }
+.panel-right .bom-search { flex: 0 0 auto; }
+.panel-right .panel-head { flex: 0 0 auto; }
+
+/* 差异条目更紧凑，一屏能看到更多变更 */
+.diff .row { padding: 2px 0; line-height: 1.45; }
+.chg { padding-left: 10px; line-height: 1.4; }
+.diff-sec { margin-bottom: 8px; }
+
+/* 空态的检查器不占空间，把位置让给比对与 BOM */
+.panel-right .inspector.empty { flex: 0 0 auto; padding: 12px; min-height: 0; }
+.panel-right .inspector.empty::before { content: none; }
