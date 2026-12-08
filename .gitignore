@@ -8,3 +8,4 @@ tests/fixtures/*-variant/
 video/node_modules/
 video/frames/
 video/*.mp4
+video/check/
