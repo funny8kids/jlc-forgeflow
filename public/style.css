@@ -372,3 +372,18 @@ kbd {
 
 /* .eprj2 走编辑器实时提取，用不同标签色区分 */
 .tag-live { color: var(--warn); border-color: #5c4a2a; }
+
+/* ================= 演示模式 ================= */
+#film-caption {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 9999;
+  padding: 18px 32px;
+  background: linear-gradient(180deg, rgba(6,12,20,.82), rgba(6,12,20,.96));
+  border-top: 2px solid var(--accent);
+  color: #fff; font-size: 20px; font-weight: 600; letter-spacing: .3px;
+}
+body.film .statusbar { display: none; }
+body.film .mobile-nav { display: none; }
+
+/* 演示模式下给字幕条留出空间，避免压住底部内容 */
+body.film .layout { padding-bottom: 68px; }
+body.film #film-caption { height: 68px; display: flex; align-items: center; }

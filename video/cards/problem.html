@@ -1,0 +1,22 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+html,body{margin:0;height:100%;background:#0d1117;color:#dbe4ee;
+  font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;overflow:hidden}
+.wrap{height:100%;display:flex;flex-direction:column;justify-content:center;padding:0 110px}
+h2{font-size:52px;margin:0 0 40px;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-bottom:44px}
+.card{background:#141a22;border:1px solid #26303c;border-radius:14px;padding:30px 28px}
+.n{font-size:54px;font-weight:700;color:#4ea1ff;line-height:1}
+.l{font-size:21px;color:#7d8b9b;margin-top:12px}
+.note{font-size:25px;line-height:1.7;color:#dbe4ee;border-left:4px solid #ffb454;padding-left:24px}
+.note b{color:#ffb454}
+</style></head><body><div class="wrap">
+<h2>为什么文本 Diff 不够用</h2>
+<div class="grid">
+  <div class="card"><div class="n">51,411</div><div class="l">.esch2 总行数</div></div>
+  <div class="card"><div class="n">73%</div><div class="l">是库数据，不是设计数据</div></div>
+  <div class="card"><div class="n">16 位</div><div class="l">图元 ID 是随机十六进制</div></div>
+</div>
+<div class="note">改一个器件，Git 文本 diff 会喷出上百行无关变动；<br>
+<b>把 U1 平移 50 个单位，文本 diff 只显示一个坐标变化，看不出 48 个引脚已经全部断开。</b></div>
+</div></body></html>

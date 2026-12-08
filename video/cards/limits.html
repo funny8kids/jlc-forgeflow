@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+html,body{margin:0;height:100%;background:#0d1117;color:#dbe4ee;
+  font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;overflow:hidden}
+.wrap{height:100%;display:flex;flex-direction:column;justify-content:center;padding:0 110px}
+h2{font-size:50px;margin:0 0 34px;color:#fff}
+table{border-collapse:collapse;width:100%;margin-bottom:38px;font-size:23px}
+th,td{padding:15px 20px;text-align:left;border-bottom:1px solid #26303c}
+th{color:#7d8b9b;font-weight:600;background:#141a22}
+.ok{color:#58d68d}.no{color:#ff6b6b}.warn{color:#ffb454}
+.repro{font-size:23px;line-height:1.8;color:#dbe4ee}
+.repro code{background:#141a22;border:1px solid #26303c;border-radius:6px;padding:3px 10px;
+  font-family:"Cascadia Mono",Consolas,monospace;color:#7ee0c0}
+</style></head><body><div class="wrap">
+<h2>能力边界与复现</h2>
+<table>
+<tr><th>工程格式</th><th>原理图</th><th>PCB</th><th>语义比对</th><th>门禁</th></tr>
+<tr><td>.eprj3 文件夹工程</td><td class="ok">离线解析</td><td class="ok">离线解析</td><td class="ok">支持</td><td class="ok">支持</td></tr>
+<tr><td>.eprj2 旧版单文件</td><td class="ok">实时提取</td><td class="warn">仅走线 / 过孔</td><td class="no">不支持</td><td class="ok">支持</td></tr>
+</table>
+<div class="repro">
+复现：<code>npm install &amp;&amp; npm test</code>　启动界面：<code>npm start</code><br>
+真实板卡：<code>node scripts/build-board.js</code> 等六阶段脚本，通过嘉立创 EDA CLI 生成<br>
+<span style="color:#7d8b9b">已知限制：CLI 不支持 SPICE / 电磁 / 热仿真；.eprj2 的器件与焊盘 API 在该格式上不可用</span>
+</div>
+</div></body></html>

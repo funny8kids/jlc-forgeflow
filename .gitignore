@@ -3,3 +3,8 @@ node_modules/
 *.log
 .DS_Store
 tests/fixtures/*-variant/
+
+# 视频制作产物与依赖
+video/node_modules/
+video/frames/
+video/*.mp4

@@ -1,6 +1,6 @@
-const $ = (id) => document.getElementById(id);
+export const $ = (id) => document.getElementById(id);
 
-const state = {
+export const state = {
   roots: [],
   project: null,
   kind: 'eprj3',
@@ -38,7 +38,7 @@ function netColorMap(wires) {
 
 /* ---------- 工程树 ---------- */
 
-async function loadRoots() {
+export async function loadRoots() {
   setStatus('正在扫描工程目录…');
   const data = await api('/api/roots');
   state.roots = data.roots;
@@ -77,7 +77,7 @@ async function loadRoots() {
   setStatus(`发现 ${total} 个工程`);
 }
 
-async function selectProject(path, itemEl, kind = 'eprj3') {
+export async function selectProject(path, itemEl, kind = 'eprj3') {
   document.querySelectorAll('.tree-item').forEach((e) => e.classList.remove('active'));
   itemEl?.classList.add('active');
 
@@ -106,6 +106,7 @@ async function selectProject(path, itemEl, kind = 'eprj3') {
   await refreshDiff();
   setStatus(`已载入 ${summary.name}`);
   setStep(state.baseline && state.baseline !== path ? 4 : 2);
+  if (window.innerWidth <= 560) setPane('center');
 }
 
 function renderSummary(s) {
@@ -620,10 +621,4 @@ document.querySelectorAll('.mnav').forEach((b) => {
 });
 
 // 载入工程后自动切到画布，符合「选工程 → 看图」的操作顺序
-const _select = selectProject;
-selectProject = async function (...args) {
-  await _select(...args);
-  if (window.innerWidth <= 560) setPane('center');
-};
-
 setPane(window.innerWidth <= 560 ? 'left' : 'center');
