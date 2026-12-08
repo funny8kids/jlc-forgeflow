@@ -52,6 +52,15 @@ const ctx = {
 };
 out.ctx = ctx;
 
+// 必须先激活目标图页，否则读取器件会失败
+const pages = await eda.dmt_Schematic.getAllSchematicPagesInfo();
+const page = (pages || [])[0];
+if (!page) return { error: 'no schematic page' };
+const tabId = await eda.dmt_EditorControl.openDocument(page.uuid);
+await eda.dmt_EditorControl.waitForDocumentReady(tabId, 60000);
+await sleep(1500);
+out.page = { uuid: page.uuid, name: page.name ?? page.title };
+
 // 读回现有器件的位置与位号
 const comps = await eda.sch_PrimitiveComponent.getAll();
 const existing = [];
@@ -91,6 +100,9 @@ for (const c of existing) {
     continue;
   }
 
+  // remove 之后位号不会立刻释放，直接 add 会触发 DUPLICATE_DESIGNATOR
+  await sleep(1200);
+
   const r = await eda.sch_SourcePrimitiveComponent.add({
     ...ctx,
     libraryUuid: LIB,
@@ -112,6 +124,7 @@ for (const c of existing) {
 await eda.sch_SourceDocument.waitForPersistReady({ projectId: ctx.projectId, timeoutMs: 60000 });
 
 // 验证
+await sleep(1500);
 const after = await eda.sch_PrimitiveComponent.getAll();
 out.verify = [];
 for (const c of after) {

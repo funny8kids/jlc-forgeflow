@@ -185,7 +185,32 @@ TP4056 + Type-C 16P 充电（CC1 / CC2 各接 5.1 kΩ 下拉）；PH2.0 电池�
 
 ---
 
-## 八、目录结构
+## 八、演示视频
+
+演示视频由**真实界面截图**合成，不含任何伪造数据：
+
+```bash
+cd video && npm install          # 仅视频工具需要依赖（ffmpeg-static）
+node video/capture.mjs           # 无头 Edge 逐帧采集真实界面
+node video/assemble.mjs          # ffmpeg 合成 MP4（缓推镜头 + 淡入淡出）
+```
+
+界面提供 `?film=<scene>` 演示模式，自动把界面驱动到指定场景并叠加字幕：
+
+| 场景 | 内容 |
+| --- | --- |
+| `schematic` | 载入官方参考工程（294 器件 / 229 导线 / 74 网络） |
+| `pcb` | 切换 PCB 视图（295 器件 / 2475 走线 / 380 过孔） |
+| `baseline` | 设为对比基准 |
+| `diff` | 语义比对：U1 平移 50 单位，48 个引脚全部断开 |
+| `gate` | 运行质量门禁，通过嘉立创 EDA 执行真实 ERC / DRC |
+| `board` / `board-pcb` | 555 呼吸灯板的原理图与 PCB |
+
+场景定义见 `public/film.js`，字幕卡见 `video/cards/`。
+
+---
+
+## 九、目录结构
 
 ```
 jlc-forgeflow/
@@ -198,13 +223,14 @@ jlc-forgeflow/
 │   ├── format/               eprj3 行格式、文档切分、工程装载
 │   ├── semantic/             原理图 / PCB 语义提取、引脚网表、语义比对
 │   └── render/               原理图 / PCB 的 SVG 渲染
-├── public/                   可视化界面
+├── public/                   可视化界面（含 ?film= 演示模式）
 ├── scripts/                  建板脚本（6 阶段）与改版工程生成器
-└── tests/                    测试与官方参考工程夹具
+├── tests/                    测试与官方参考工程夹具
+└── video/                    演示视频制作工具（独立依赖）
 ```
 
 ---
 
-## 九、许可
+## 十、许可
 
 MIT

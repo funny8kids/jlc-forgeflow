@@ -12,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const FRAMES = join(here, 'frames');
 const OUT = join(here, 'forgeflow-demo.mp4');
 
-const FPS = 30;
+const FPS = 25;
 const W = 1600;
 const H = 900;
 
@@ -70,9 +70,9 @@ const args = [
   '-c:v',
   'libx264',
   '-preset',
-  'medium',
+  'veryfast',
   '-crf',
-  '20',
+  '23',
   '-pix_fmt',
   'yuv420p',
   '-movflags',
