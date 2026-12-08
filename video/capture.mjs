@@ -24,9 +24,12 @@ if (!EDGE) {
 const BASE = process.env.FORGE_URL ?? 'http://127.0.0.1:4173';
 const SIZE = '1600,900';
 
+// 本地 file:// 页面会被无头浏览器缓存，加时间戳强制取最新
+const bust = `?t=${Date.now()}`;
+
 const SCENES = [
-  { name: '01-title', url: `file:///${join(here, 'cards', 'title.html').replace(/\\/g, '/')}`, budget: 3000 },
-  { name: '02-problem', url: `file:///${join(here, 'cards', 'problem.html').replace(/\\/g, '/')}`, budget: 3000 },
+  { name: '01-title', url: `file:///${join(here, 'cards', 'title.html').replace(/\\/g, '/')}${bust}`, budget: 3000 },
+  { name: '02-problem', url: `file:///${join(here, 'cards', 'problem.html').replace(/\\/g, '/')}${bust}`, budget: 3000 },
   { name: '03-schematic', url: `${BASE}/?film=schematic`, budget: 30000 },
   { name: '04-pcb', url: `${BASE}/?film=pcb`, budget: 40000 },
   { name: '05-baseline', url: `${BASE}/?film=baseline`, budget: 30000 },
@@ -34,7 +37,7 @@ const SCENES = [
   { name: '07-gate', url: `${BASE}/?film=gate`, budget: 90000 },
   { name: '08-board', url: `${BASE}/?film=board`, budget: 30000 },
   { name: '09-board-pcb', url: `${BASE}/?film=board-pcb`, budget: 40000 },
-  { name: '10-limits', url: `file:///${join(here, 'cards', 'limits.html').replace(/\\/g, '/')}`, budget: 3000 },
+  { name: '10-limits', url: `file:///${join(here, 'cards', 'limits.html').replace(/\\/g, '/')}${bust}`, budget: 3000 },
 ];
 
 const only = process.argv.slice(2);
