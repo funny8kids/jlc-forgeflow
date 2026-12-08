@@ -180,6 +180,11 @@ TP4056 + Type-C 16P 充电（CC1 / CC2 各接 5.1 kΩ 下拉）；PH2.0 电池�
 **DRC 清零的关键**：自动布线始终让走线贴着 USB-C 的开槽区，
 加禁布区（`EPCB_PrimitiveRegionRuleType.NO_WIRES`）后重布才清零——见 `scripts/pcb-stage6.js`。
 
+**属性补齐**：用 CLI 放置器件时未传 `properties`，编辑器只写了位号、其余 ATTR 值为 null。
+`scripts/patch-schematic-attrs.js` 直接改写 `.esch2` 里的 ATTR 记录补上库属性
+（格式已知，且编辑器会重读磁盘改动）。注意 `partId` 记的是**符号名**，
+和器件库里的器件名不一定相同，需要别名映射。
+
 产出位于 `C:\Users\15240\Documents\LCEDA-Pro\projects\555 Breathing LED\`：
 `BreathingLED-Gerber`、`BreathingLED-BOM.csv`、`BreathingLED-PnP`。
 
