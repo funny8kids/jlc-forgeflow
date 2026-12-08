@@ -27,6 +27,7 @@ const DURATIONS = {
   '07-gate': 11,
   '08-board': 8,
   '09-board-pcb': 8,
+  '09b-product': 9,
   '10-limits': 10,
 };
 
@@ -50,7 +51,7 @@ names.forEach((name, i) => {
   const frames = Math.round(dur * FPS);
   const fadeOutStart = (dur - FADE).toFixed(3);
   // 只有留白充裕的字幕卡才做缓推镜头；界面场景信息密集，推镜会裁掉边缘内容
-  const isCard = name.startsWith('01') || name.startsWith('02') || name.startsWith('10');
+  const isCard = name.startsWith('01') || name.startsWith('02') || name.startsWith('09b') || name.startsWith('10');
   const zoomSpeed = isCard ? '0.00012' : '0';
 
   filters.push(
