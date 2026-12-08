@@ -103,34 +103,19 @@ cam = bpy.data.objects.new('Cam', cam_data)
 bpy.context.collection.objects.link(cam)
 bpy.context.scene.camera = cam
 
-# 先定方向，再用相机自身把它拟合到模型包围盒
+# 包围球取景：物体已平移到原点，用其外接球半径与镜头视场算距离，
+# 这样既能保证整体入画，也天然居中。
 d = Vector((0.62, -0.72, 0.62)).normalized()
-cam.location = d * max(size) * SCALE * 2.0
-cam.rotation_euler = (-d).to_track_quat('-Z', 'Z').to_euler()
-bpy.context.view_layer.update()
-
-corners = []
-for c in obj.bound_box:
-    w = obj.matrix_world @ Vector(c)
-    corners.extend([w.x, w.y, w.z])
-try:
-    loc, _scale = cam.camera_fit_coords(bpy.context.evaluated_depsgraph_get(), corners)
-    cam.location = Vector(loc) + d * max(size) * SCALE * 0.35
-    print('相机位置:', tuple(round(v, 4) for v in cam.location))
-except Exception as e:
-    print('取景失败，用默认距离:', e)
-
-# ---- 地面：法线朝 +Y ----
-floor_y = (min_v.y - center.y) * SCALE - 0.0004
-bpy.ops.mesh.primitive_plane_add(size=board_size * 12, location=(0, floor_y, 0))
-floor = bpy.context.active_object
-floor.rotation_euler = (math.radians(90), 0, 0)
-fm = bpy.data.materials.new('Floor')
-fm.use_nodes = True
-fb = fm.node_tree.nodes.get('Principled BSDF')
-fb.inputs['Base Color'].default_value = (0.014, 0.016, 0.02, 1)
-fb.inputs['Roughness'].default_value = 0.8
-floor.data.materials.append(fm)
+radius = size.length * SCALE / 2.0
+# camera.angle 是横向视场；纵向更窄，取景必须按纵向算，否则上下会裁掉
+rx, ry = bpy.context.scene.render.resolution_x, bpy.context.scene.render.resolution_y
+_h = cam_data.angle / 2.0
+half_fov_v = math.atan(math.tan(_h) * (ry / rx if rx > ry else 1.0))
+half_fov = min(_h, half_fov_v)
+dist = radius / math.tan(half_fov) * 0.86
+cam.location = d * dist
+cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
+print('包围球半径(m):', round(radius, 4), '| 镜头半视场:', round(math.degrees(half_fov), 1), '| 距离:', round(dist, 4))
 
 # ---- 三点布光 ----
 def add_area(name, loc, energy, size_, color=(1, 1, 1)):

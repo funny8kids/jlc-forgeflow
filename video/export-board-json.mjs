@@ -60,9 +60,33 @@ for (const t of geometry.tracks) { grow(t.x1, t.y1); grow(t.x2, t.y2); }
 for (const v of geometry.vias) grow(v.x, v.y);
 for (const c of geometry.components) if (c.x !== null) grow(c.x, c.y);
 
-const W = 3000; // 板框实际尺寸（mil），见 build-board.js 与 pcb-stage4.js
-const H = 2000;
-void maxX; void maxY;
+// 板框从 layer 11 的 POLY 记录读取（字段是 path，形如 [x,y,'L',x,y,...]）
+let outlineBox = null;
+for (const { header, payload } of pcb.doc.records) {
+  if (header.type !== 'POLY' || !payload) continue;
+  if (payload.layerId !== 11) continue;
+  const path = payload.path;
+  if (!Array.isArray(path)) continue;
+  const flat = path.filter((v) => typeof v === 'number');
+  if (flat.length < 4) continue;
+  const xs = flat.filter((_, i) => i % 2 === 0);
+  const ys = flat.filter((_, i) => i % 2 === 1);
+  outlineBox = { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
+  break;
+}
+
+if (!outlineBox) {
+  outlineBox = { minX, maxX, minY, maxY };
+}
+
+const W = outlineBox.maxX - outlineBox.minX;
+const H = outlineBox.maxY - outlineBox.minY;
+
+// 把坐标平移到以板框左下角为原点
+const ox = outlineBox.minX;
+const oy = outlineBox.minY;
+const shiftX = (v) => v - ox;
+const shiftY = (v) => v - oy;
 
 const toMm = (v) => Number((v * MIL).toFixed(4));
 
@@ -88,8 +112,8 @@ const components = geometry.components
     const h = Math.max(bb.maxY - bb.minY, 40) + 16;
     return {
       designator: c.designator,
-      x: toMm((bb.minX + bb.maxX) / 2),
-      y: toMm((bb.minY + bb.maxY) / 2),
+      x: toMm(shiftX((bb.minX + bb.maxX) / 2)),
+      y: toMm(shiftY((bb.minY + bb.maxY) / 2)),
       w: toMm(w),
       h: toMm(h),
       height: heightFor(c.footprint),
@@ -102,8 +126,8 @@ const out = {
   board: { width: toMm(W), height: toMm(H), thickness: 1.6 },
   components,
   pads: pads.map((p) => ({
-    x: toMm(p.x),
-    y: toMm(p.y),
+    x: toMm(shiftX(p.x)),
+    y: toMm(shiftY(p.y)),
     w: toMm(p.w),
     h: toMm(p.h),
     rotation: p.rotation ?? 0,
@@ -111,16 +135,16 @@ const out = {
     shape: p.shape,
   })),
   tracks: geometry.tracks.map((t) => ({
-    x1: toMm(t.x1),
-    y1: toMm(t.y1),
-    x2: toMm(t.x2),
-    y2: toMm(t.y2),
+    x1: toMm(shiftX(t.x1)),
+    y1: toMm(shiftY(t.y1)),
+    x2: toMm(shiftX(t.x2)),
+    y2: toMm(shiftY(t.y2)),
     width: toMm(Math.max(t.width, 6)),
     layerId: t.layerId,
   })),
   vias: geometry.vias.map((v) => ({
-    x: toMm(v.x),
-    y: toMm(v.y),
+    x: toMm(shiftX(v.x)),
+    y: toMm(shiftY(v.y)),
     diameter: toMm(v.diameter),
     hole: toMm(v.hole),
   })),

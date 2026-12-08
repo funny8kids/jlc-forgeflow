@@ -1,7 +1,7 @@
 # 用 FreeCAD 把 555 呼吸灯板建成实体模型，导出 STEP 与分组 STL。
 # 用法：freecadcmd.exe build-board-3d.py [board.json 路径]
 #
-# 坐标：PCB 数据里 y 轴向上、范围约 -50.8..0，这里平移到 0..50.8。
+# 坐标：board.json 已把坐标平移到以板框左下角为原点，这里不再二次偏移。
 # 单位：JSON 里已经是 mm。
 
 import json
@@ -29,7 +29,7 @@ H = BOARD['height']
 T = BOARD['thickness']
 
 # PCB 的 y 是负值向下，平移到 0..H
-OFFSET_Y = H
+OFFSET_Y = 0.0
 
 def P(x, y, z=0.0):
     return FreeCAD.Vector(x, y + OFFSET_Y, z)

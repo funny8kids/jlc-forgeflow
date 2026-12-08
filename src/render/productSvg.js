@@ -91,6 +91,7 @@ export function collectPads(geometry, documents) {
 
 // 成品图：阻焊层底色 + 铜皮走线 + 焊盘 + 过孔 + 丝印位号，带投影。
 export function renderProductSvg(geometry, pads, options = {}) {
+  const MIL = 0.0254;
   const { padding = 120, boardColor = '#0c2f26', copperColor = '#1d6b55' } = options;
   const b = pcbBounds(geometry);
   const width = b.maxX - b.minX + padding * 2;
@@ -123,15 +124,29 @@ export function renderProductSvg(geometry, pads, options = {}) {
 
   parts.push(`<rect x="0" y="0" width="${width.toFixed(2)}" height="${height.toFixed(2)}" fill="#161a1f"/>`);
 
-  // 板子本体
-  const bx = padding;
-  const by = padding;
-  const bw = b.maxX - b.minX;
-  const bh = b.maxY - b.minY;
-  parts.push(
-    `<rect x="${bx.toFixed(2)}" y="${by.toFixed(2)}" width="${bw.toFixed(2)}" height="${bh.toFixed(2)}" ` +
-      `rx="28" fill="${boardColor}" filter="url(#shadow)"/>`,
-  );
+  // 板子本体：优先用真实板框折线
+  let bx = padding;
+  let by = padding;
+  let bw = b.maxX - b.minX;
+  let bh = b.maxY - b.minY;
+  const outline = geometry.outline;
+  if (outline && outline.length >= 4) {
+    const oxs = outline.map((p) => p.x);
+    const oys = outline.map((p) => p.y);
+    const ox1 = Math.min(...oxs);
+    const oy1 = Math.min(...oys);
+    bx = Number(sx(ox1));
+    by = Number(sy(Math.max(...oys)));
+    bw = Math.max(...oxs) - ox1;
+    bh = Math.max(...oys) - oy1;
+    const pts = outline.map((p) => `${sx(p.x)},${sy(p.y)}`).join(' ');
+    parts.push(`<polygon points="${pts}" fill="${boardColor}" filter="url(#shadow)"/>`);
+  } else {
+    parts.push(
+      `<rect x="${bx.toFixed(2)}" y="${by.toFixed(2)}" width="${bw.toFixed(2)}" height="${bh.toFixed(2)}" ` +
+        `rx="12" fill="${boardColor}" filter="url(#shadow)"/>`,
+    );
+  }
 
   // 走线（阻焊下透出的铜色）
   parts.push('<g class="copper">');
@@ -213,12 +228,12 @@ export function renderProductSvg(geometry, pads, options = {}) {
 
   // 高光
   parts.push(
-    `<rect x="${bx.toFixed(2)}" y="${by.toFixed(2)}" width="${bw.toFixed(2)}" height="${bh.toFixed(2)}" rx="28" fill="url(#sheen)"/>`,
+    `<rect x="${bx.toFixed(2)}" y="${by.toFixed(2)}" width="${bw.toFixed(2)}" height="${bh.toFixed(2)}" rx="12" fill="url(#sheen)"/>`,
   );
 
   parts.push(
     `<text x="${(width / 2).toFixed(2)}" y="${(height - 30).toFixed(2)}" class="cap">` +
-      `555 呼吸灯板 · 锂电池供电 · Type-C 充电 · 76 × 51 mm · 2 层 · DRC 0 违规</text>`,
+      `555 呼吸灯板 · 锂电池供电 · Type-C 充电 · ${(bw * MIL).toFixed(1)} × ${(bh * MIL).toFixed(1)} mm · 2 层 · DRC 0 违规</text>`,
   );
 
   parts.push(

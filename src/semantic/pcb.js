@@ -129,6 +129,18 @@ export function extractPcbGeometry(pcbDoc, documents = null) {
     owner.attrs[payload.key] = payload.value;
   }
 
+  // 板框：layer 11 的 POLY 记录，path 形如 [x,y,'L',x,y,...]
+  let outline = null;
+  for (const { header, payload } of pcbDoc.records) {
+    if (header.type !== 'POLY' || !payload || payload.layerId !== 11) continue;
+    const flat = (payload.path ?? []).filter((v) => typeof v === 'number');
+    if (flat.length < 4) continue;
+    const pts = [];
+    for (let i = 0; i + 1 < flat.length; i += 2) pts.push({ x: flat[i], y: flat[i + 1] });
+    outline = pts;
+    break;
+  }
+
   const componentList = [...components.values()].map((c) => {
     const device = parseJsonAttr(c.attrs.DeviceName);
     const footprintRef = c.attrs.Footprint ?? null;
@@ -159,6 +171,7 @@ export function extractPcbGeometry(pcbDoc, documents = null) {
     vias,
     pours,
     nets: [...nets].filter(Boolean).sort(),
+    outline,
   };
 }
 
