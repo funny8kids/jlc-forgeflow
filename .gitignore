@@ -9,3 +9,10 @@ video/node_modules/
 video/frames/
 video/*.mp4
 video/check/
+
+# FreeCAD/Blender 中间产物（STEP 与渲染图已存入 docs/）
+video/stl_*.stl
+video/board.json
+video/render-3d.png
+video/diag.py
+video/diag_render.py
