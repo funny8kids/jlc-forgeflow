@@ -43,16 +43,19 @@ const filters = [];
 
 names.forEach((name, i) => {
   const dur = DURATIONS[name];
-  inputs.push('-loop', '1', '-framerate', String(FPS), '-t', String(dur), '-i', join(FRAMES, `${name}.png`));
+  // 单帧输入：zoompan 的 d 参数决定输出帧数。不能用 -loop 1，
+  // 否则每帧输入都会各生成 d 帧，时长会被放大成数倍。
+  inputs.push('-i', join(FRAMES, `${name}.png`));
 
   const frames = Math.round(dur * FPS);
   const fadeOutStart = (dur - FADE).toFixed(3);
-  // 缓推镜头：让静态画面有呼吸感；标题与字幕卡推得更慢
-  const zoomSpeed = name.startsWith('01') || name.startsWith('02') || name.startsWith('10') ? '0.00035' : '0.0006';
+  // 只有留白充裕的字幕卡才做缓推镜头；界面场景信息密集，推镜会裁掉边缘内容
+  const isCard = name.startsWith('01') || name.startsWith('02') || name.startsWith('10');
+  const zoomSpeed = isCard ? '0.00012' : '0';
 
   filters.push(
     `[${i}:v]scale=${W * 2}:${H * 2},` +
-      `zoompan=z='min(zoom+${zoomSpeed},1.08)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=${W}x${H}:fps=${FPS},` +
+      `zoompan=z='min(zoom+${zoomSpeed},${isCard ? '1.025' : '1'})':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=${W}x${H}:fps=${FPS},` +
       `fade=t=in:st=0:d=${FADE},fade=t=out:st=${fadeOutStart}:d=${FADE},format=yuv420p[v${i}]`,
   );
 });
