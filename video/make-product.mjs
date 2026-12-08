@@ -29,5 +29,14 @@ const svg = renderProductSvg(geometry, pads);
 const out = join(here, 'frames', 'product.svg');
 writeFileSync(out, svg, 'utf8');
 
+// 单独打开 SVG 时页面背景是白的，包一层深色 HTML 供视频采集
+const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+html,body{margin:0;height:100%;background:#161a1f;overflow:hidden}
+svg{width:100%;height:100%;display:block}
+</style></head><body>${svg}</body></html>`;
+writeFileSync(join(here, 'frames', 'product.html'), html, 'utf8');
+
 console.log(`器件 ${geometry.components.length} · 走线 ${geometry.tracks.length} · 过孔 ${geometry.vias.length} · 焊盘 ${pads.length}`);
 console.log(`输出：${out}`);
+console.log(`包装：${join(here, 'frames', 'product.html')}`);
