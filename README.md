@@ -69,7 +69,8 @@ ForgeFlow 不是重新开发一套 EDA，也不是简单包装 Git 或嘉立创 
 | CLI 可查设计格式 schema | `lceda-pro doc format`（199 个类型） |
 | CLI 可作为 MCP Server | `lceda-pro --mcp stdio\|http` |
 | **官方禁止 AI 直接改写磁盘工程** | 编辑器与磁盘双向同步，并发写入会损坏工程 |
-| **`.eprj2` 文档内容是私有压缩** | SQLite + 自定义压缩，无法离线解码 |
+| **`.eprj2` 文档内容是私有压缩** | SQLite + 自定义压缩（brotli 解出 0 字节），无法离线解码 |
+| **`.eprj2` 上器件 / 焊盘 API 不可用** | 编辑器抛 `null.map`，只能读到走线、过孔与网络 |
 
 **因此 ForgeFlow 的边界是：只读解析快照（安全），一切写入走 CLI / invoke。**
 
@@ -77,7 +78,14 @@ ForgeFlow 不是重新开发一套 EDA，也不是简单包装 Git 或嘉立创 
 
 - CLI 不支持 SPICE 仿真、不支持电磁 / 热仿真
 - ForgeFlow 的"验证"建立在 ERC / DRC / 网表等价性 / BOM 一致性之上
-- `.eprj3` 支持离线解析与可视化；`.eprj2` 目前只支持通过 CLI 执行门禁
+
+| 工程格式 | 原理图 | PCB | 语义比对 | 门禁 |
+| --- | --- | --- | --- | --- |
+| `.eprj3`（文件夹工程） | 离线解析，完整 | 离线解析，完整 | ✅ | ✅ |
+| `.eprj2`（旧版单文件） | 实时提取，完整 | 实时提取，**仅走线 / 过孔 / 网络** | ❌ | ✅ |
+
+`.eprj2` 的限制来自编辑器本身：其文档内容是私有压缩，且 `pcb_PrimitiveComponent` /
+`pcb_PrimitivePad` 在该格式上抛 `null.map`，因此拿不到器件标记与焊盘几何。
 
 ---
 
@@ -89,6 +97,7 @@ ForgeFlow 不是重新开发一套 EDA，也不是简单包装 Git 或嘉立创 
 | **Forge Diff** | 语义比对：器件增删、电气变更、布局变更、**引脚级连接变更**、网络增删 |
 | **Forge Impact** | 从导线端点几何反查「器件.引脚 → 网络」，定位受影响连接 |
 | **Forge Gate** | 通过嘉立创 EDA 执行真实 ERC / DRC，给出阻断结论 |
+| **Forge Live** | `.eprj2` 实时通道：复用已打开的编辑器会话读出图元，绕开无法离线解码的限制 |
 | **Forge Studio** | 可视化界面：原理图 / PCB 渲染、器件检查器、BOM 筛选、语义比对面板、门禁面板 |
 
 ---
@@ -185,6 +194,7 @@ jlc-forgeflow/
 ├── src/
 │   ├── eda.js                CLI 调用封装（统一 JSON 信封）
 │   ├── gate.js               质量门禁（真实 ERC / DRC）
+│   ├── live/                 .eprj2 实时提取通道（编辑器脚本 + 适配器）
 │   ├── format/               eprj3 行格式、文档切分、工程装载
 │   ├── semantic/             原理图 / PCB 语义提取、引脚网表、语义比对
 │   └── render/               原理图 / PCB 的 SVG 渲染

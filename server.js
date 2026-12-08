@@ -13,6 +13,8 @@ import { renderPcbSvg } from './src/render/pcbSvg.js';
 import { diffSchematics } from './src/semantic/diff.js';
 import { runEda } from './src/eda.js';
 import { runGate } from './src/gate.js';
+import { extractLive, clearLiveCache } from './src/live/extract.js';
+import { adaptLiveSheet, adaptLivePcb, summarizeLiveSheet } from './src/live/adapter.js';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = join(ROOT, 'public');
@@ -49,9 +51,14 @@ function findProjects(root, depth = 0, acc = []) {
   for (const e of entries) {
     const full = join(root, e.name);
     if (e.isDirectory()) findProjects(full, depth + 1, acc);
-    else if (e.name.endsWith('.eprj3')) acc.push(full);
+    else if (e.name.endsWith('.eprj3') || e.name.endsWith('.eprj2')) acc.push(full);
   }
   return acc;
+}
+
+// .eprj2 的文档内容是私有压缩，无法离线解析，只能走编辑器实时提取
+function projectKind(file) {
+  return file.toLowerCase().endsWith('.eprj2') ? 'eprj2' : 'eprj3';
 }
 
 async function discoverRoots() {
@@ -135,7 +142,11 @@ async function handleApi(url, roots) {
       roots: list.map((r) => ({
         label: r.label,
         path: r.path,
-        projects: findProjects(r.path).map((p) => ({ name: p.split(sep).pop().replace(/\.eprj3$/, ''), path: p })),
+        projects: findProjects(r.path).map((p) => ({
+          name: p.split(sep).pop().replace(/\.eprj[23]$/i, ''),
+          path: p,
+          kind: projectKind(p),
+        })),
       })),
     };
   }
@@ -264,6 +275,56 @@ async function handleApi(url, roots) {
     };
   }
 
+  if (path === '/api/live/project' || path === '/api/live/geometry' || path === '/api/live/svg' || path === '/api/live/pcb' || path === '/api/live/pcb/svg') {
+    const target = url.searchParams.get('project');
+    if (!target || !withinRoots(target, roots)) {
+      const err = new Error('project 参数缺失或不在允许的根目录内');
+      err.status = 400;
+      throw err;
+    }
+    const live = await extractLive(target);
+
+    if (path === '/api/live/project') {
+      return {
+        name: live.project?.name ?? null,
+        file: target,
+        kind: projectKind(target),
+        sheets: live.sheets.map((s) => ({
+          uuid: s.uuid,
+          title: s.title,
+          ...(s.error ? { error: s.error } : summarizeLiveSheet(adaptLiveSheet(s))),
+        })),
+        pcbs: live.pcbs.map((p) => ({
+          uuid: p.uuid,
+          title: p.title,
+          ...(p.error ? { error: p.error } : { components: p.components.length, tracks: p.tracks.length, vias: p.vias.length }),
+        })),
+      };
+    }
+
+    if (path === '/api/live/geometry' || path === '/api/live/svg') {
+      const sheet = live.sheets[Number(url.searchParams.get('sheet') ?? 0)];
+      if (!sheet) {
+        const err = new Error('sheet 索引越界');
+        err.status = 404;
+        throw err;
+      }
+      const geometry = adaptLiveSheet(sheet);
+      if (path === '/api/live/svg') return { svg: renderSchematicSvg(geometry) };
+      return { sheet: { uuid: sheet.uuid, title: sheet.title }, ...geometry };
+    }
+
+    const pcb = live.pcbs[Number(url.searchParams.get('pcb') ?? 0)];
+    if (!pcb) {
+      const err = new Error('pcb 索引越界');
+      err.status = 404;
+      throw err;
+    }
+    const geometry = adaptLivePcb(pcb);
+    if (path === '/api/live/pcb/svg') return { svg: renderPcbSvg(geometry) };
+    return { pcb: { uuid: pcb.uuid, title: pcb.title }, ...geometry };
+  }
+
   if (path === '/api/gate') {
     const target = url.searchParams.get('project');
     if (!target || !withinRoots(target, roots)) {
@@ -271,7 +332,9 @@ async function handleApi(url, roots) {
       err.status = 400;
       throw err;
     }
-    return runGate(target);
+    const result = await runGate(target);
+    clearLiveCache();
+    return result;
   }
 
   const err = new Error('未知接口');

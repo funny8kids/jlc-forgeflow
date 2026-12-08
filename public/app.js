@@ -3,6 +3,7 @@ const $ = (id) => document.getElementById(id);
 const state = {
   roots: [],
   project: null,
+  kind: 'eprj3',
   summary: null,
   view: 'schematic',
   sheetIndex: 0,
@@ -65,8 +66,9 @@ async function loadRoots() {
       const item = document.createElement('div');
       item.className = 'tree-item';
       item.dataset.path = p.path;
-      item.innerHTML = `<span>${p.name}</span><span class="tag">eprj3</span>`;
-      item.addEventListener('click', () => selectProject(p.path, item));
+      const isLive = p.kind === 'eprj2';
+      item.innerHTML = `<span>${p.name}</span><span class="tag${isLive ? ' tag-live' : ''}">${isLive ? '实时' : 'eprj3'}</span>`;
+      item.addEventListener('click', () => selectProject(p.path, item, p.kind));
       tree.appendChild(item);
     }
   }
@@ -75,15 +77,17 @@ async function loadRoots() {
   setStatus(`发现 ${total} 个工程`);
 }
 
-async function selectProject(path, itemEl) {
+async function selectProject(path, itemEl, kind = 'eprj3') {
   document.querySelectorAll('.tree-item').forEach((e) => e.classList.remove('active'));
   itemEl?.classList.add('active');
 
   state.project = path;
+  state.kind = kind;
   state.selectedId = null;
-  setStatus('正在解析工程…');
+  setStatus(kind === 'eprj2' ? '正在通过嘉立创 EDA 实时提取（.eprj2 无法离线解析）…' : '正在解析工程…');
 
-  const summary = await api(`/api/project?project=${encodeURIComponent(path)}`);
+  const base = kind === 'eprj2' ? '/api/live/project' : '/api/project';
+  const summary = await api(`${base}?project=${encodeURIComponent(path)}`);
   state.summary = summary;
 
   // 工程里可能有多页（含重建遗留的空页），默认选中器件最多的那一页
@@ -171,9 +175,13 @@ function mountSvg(svgText) {
   return svg;
 }
 
+function endpoint(name) {
+  return state.kind === 'eprj2' ? `/api/live/${name}` : `/api/${name}`;
+}
+
 async function loadSchematic() {
   const q = `project=${encodeURIComponent(state.project)}&sheet=${state.sheetIndex}`;
-  const [geometry, svgRes] = await Promise.all([api(`/api/geometry?${q}`), api(`/api/svg?${q}`)]);
+  const [geometry, svgRes] = await Promise.all([api(`${endpoint('geometry')}?${q}`), api(`${endpoint('svg')}?${q}`)]);
 
   state.geometry = geometry;
   state.selectedId = null;
@@ -186,7 +194,7 @@ async function loadSchematic() {
 
 async function loadPcb() {
   const q = `project=${encodeURIComponent(state.project)}&pcb=${state.pcbIndex}`;
-  const [geometry, svgRes] = await Promise.all([api(`/api/pcb?${q}`), api(`/api/pcb/svg?${q}`)]);
+  const [geometry, svgRes] = await Promise.all([api(`${endpoint('pcb')}?${q}`), api(`${endpoint('pcb/svg')}?${q}`)]);
 
   state.geometry = { components: geometry.components, wires: [], pcb: geometry };
   state.selectedId = null;
@@ -334,6 +342,13 @@ async function refreshDiff() {
     el.className = 'diff empty';
     el.textContent = '当前工程就是基准，请载入另一个工程';
     badge.textContent = '0';
+    return;
+  }
+
+  if (state.kind === 'eprj2') {
+    el.className = 'diff empty';
+    el.textContent = '.eprj2 工程暂不支持语义比对（文档内容为私有压缩，无法离线解析）';
+    badge.textContent = '—';
     return;
   }
 
@@ -606,8 +621,8 @@ document.querySelectorAll('.mnav').forEach((b) => {
 
 // 载入工程后自动切到画布，符合「选工程 → 看图」的操作顺序
 const _select = selectProject;
-selectProject = async function (path, itemEl) {
-  await _select(path, itemEl);
+selectProject = async function (...args) {
+  await _select(...args);
   if (window.innerWidth <= 560) setPane('center');
 };
 

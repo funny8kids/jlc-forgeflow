@@ -369,3 +369,6 @@ kbd {
 /* 空态的检查器不占空间，把位置让给比对与 BOM */
 .panel-right .inspector.empty { flex: 0 0 auto; padding: 12px; min-height: 0; }
 .panel-right .inspector.empty::before { content: none; }
+
+/* .eprj2 走编辑器实时提取，用不同标签色区分 */
+.tag-live { color: var(--warn); border-color: #5c4a2a; }
