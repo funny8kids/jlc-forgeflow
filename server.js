@@ -203,10 +203,34 @@ async function handleApi(url, roots) {
     }
 
     const pinNets = buildPinNets(geometry);
+
+    // 原理图侧的器件属性可能为空（用 CLI 放置时未写入库属性），
+    // 此时按位号从 PCB 侧补全，保证 BOM 与检查器有可读的值。
+    const pcbDoc = project.pcbs.find((x) => x.doc)?.doc;
+    const pcbByDesignator = new Map();
+    if (pcbDoc) {
+      for (const c of extractPcbGeometry(pcbDoc, project.pcbs.find((x) => x.doc).documents).components) {
+        if (c.designator) pcbByDesignator.set(c.designator, c);
+      }
+    }
+
+    const components = geometry.components.map((c) => {
+      const pcb = c.designator ? pcbByDesignator.get(c.designator) : null;
+      return {
+        ...c,
+        value: c.value ?? pcb?.value ?? null,
+        footprint: c.footprint ?? pcb?.footprint ?? null,
+        manufacturerPart: c.manufacturerPart ?? pcb?.manufacturerPart ?? null,
+        supplierPart: c.supplierPart ?? pcb?.supplierPart ?? null,
+        pins: pinNets.get(c.id) ?? [],
+      };
+    });
+
     return {
       sheet: { uuid: sheet.uuid, title: sheet.title, file: sheet.file },
-      components: geometry.components.map((c) => ({ ...c, pins: pinNets.get(c.id) ?? [] })),
+      components,
       wires: geometry.wires,
+      netLabels: geometry.netLabels ?? [],
     };
   }
 
