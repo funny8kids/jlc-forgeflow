@@ -16,3 +16,4 @@ video/board.json
 video/render-3d.png
 video/diag.py
 video/diag_render.py
+video/__pycache__/
