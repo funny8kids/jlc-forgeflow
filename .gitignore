@@ -17,3 +17,5 @@ video/render-3d.png
 video/diag.py
 video/diag_render.py
 video/__pycache__/
+video/eda3d/
+video/render-eda3d.png
