@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ForgeFlow Studio</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">FF</span>
+    <div>
+      <div class="title">ForgeFlow Studio</div>
+      <div class="subtitle">AI-Native Hardware Engineering Quality Infrastructure</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div id="eda-status" class="pill pill-unknown">EDA 检测中…</div>
+    <button id="btn-baseline" class="btn" title="把当前工程记为比对基准 (B)">设为对比基准</button>
+    <button id="btn-gate" class="btn btn-primary" title="对当前工程执行真实 ERC / DRC (G)">运行门禁</button>
+    <button id="btn-reload" class="btn btn-ghost" title="重新扫描工程目录 (R)">重新载入</button>
+  </div>
+</header>
+
+<nav class="stepper" id="stepper">
+  <div class="step" data-step="1"><span class="num">1</span><span class="txt">选择工程</span></div>
+  <div class="step-line"></div>
+  <div class="step" data-step="2"><span class="num">2</span><span class="txt">查看原理图 / PCB</span></div>
+  <div class="step-line"></div>
+  <div class="step" data-step="3"><span class="num">3</span><span class="txt">设为基准</span></div>
+  <div class="step-line"></div>
+  <div class="step" data-step="4"><span class="num">4</span><span class="txt">载入改版并比对</span></div>
+  <div class="step-line"></div>
+  <div class="step" data-step="5"><span class="num">5</span><span class="txt">运行质量门禁</span></div>
+  <div class="spacer"></div>
+  <div class="shortcuts">
+    <kbd>1</kbd>原理图 <kbd>2</kbd>PCB <kbd>F</kbd>适应 <kbd>B</kbd>基准 <kbd>G</kbd>门禁 <kbd>/</kbd>搜索
+  </div>
+</nav>
+
+<main class="layout">
+  <aside class="panel panel-left">
+    <div class="panel-head">
+      <span>工程</span>
+      <span id="project-count" class="count">0</span>
+    </div>
+    <div id="project-tree" class="tree"></div>
+
+    <div class="panel-head">
+      <span>工程概览</span>
+    </div>
+    <div id="project-summary" class="summary empty">
+      <div class="hint">
+        <div class="hint-title">从左侧选择一个 .eprj3 工程</div>
+        <div class="hint-body">载入后可在中间切换原理图 / PCB 视图，右侧查看器件与 BOM。</div>
+      </div>
+    </div>
+  </aside>
+
+  <section class="panel panel-center">
+    <div class="canvas-toolbar">
+      <div class="tabs" id="view-tabs">
+        <div class="tab active" data-view="schematic">原理图 <kbd>1</kbd></div>
+        <div class="tab" data-view="pcb">PCB <kbd>2</kbd></div>
+      </div>
+      <div class="tabs" id="sheet-tabs"></div>
+      <div class="spacer"></div>
+      <label class="check"><input type="checkbox" id="toggle-nets"> 按网络着色</label>
+      <button id="btn-fit" class="btn btn-sm" title="适应窗口 (F)">适应窗口</button>
+      <span id="zoom-label" class="mono">100%</span>
+    </div>
+    <div id="canvas" class="canvas">
+      <div class="canvas-empty">
+        <div class="hint">
+          <div class="hint-title">尚未载入工程</div>
+          <div class="hint-body">滚轮缩放 · 拖拽平移 · 点击器件查看详情</div>
+        </div>
+      </div>
+    </div>
+    <div class="canvas-status">
+      <span id="status-hover">—</span>
+      <span class="spacer"></span>
+      <span id="status-coords" class="mono"></span>
+    </div>
+  </section>
+
+  <aside class="panel panel-right">
+    <div class="panel-head">
+      <span>质量门禁</span>
+      <span id="gate-badge" class="count">—</span>
+    </div>
+    <div id="gate" class="gate empty">
+      <div class="hint">
+        <div class="hint-title">尚未运行门禁</div>
+        <div class="hint-body">点击顶部「运行门禁」，通过嘉立创 EDA 执行真实 ERC / DRC。</div>
+      </div>
+    </div>
+
+    <div class="panel-head">
+      <span>语义比对</span>
+      <span id="diff-badge" class="count">—</span>
+    </div>
+    <div id="diff" class="diff empty">
+      <div class="hint">
+        <div class="hint-title">尚未设置基准</div>
+        <div class="hint-body">① 载入一个工程 → ② 点「设为对比基准」→ ③ 载入改版工程，自动给出语义差异。</div>
+      </div>
+    </div>
+
+    <div class="panel-head">
+      <span>器件检查器</span>
+    </div>
+    <div id="inspector" class="inspector empty">点击图中的器件或下方清单</div>
+
+    <div class="panel-head">
+      <span>BOM 清单</span>
+      <span id="bom-count" class="count">0</span>
+    </div>
+    <div class="bom-search">
+      <input id="bom-filter" type="search" placeholder="按位号 / 值 / 封装 / 立创编号筛选  ( / )">
+    </div>
+    <div id="bom" class="bom"></div>
+  </aside>
+</main>
+
+<nav class="mobile-nav" id="mobile-nav">
+  <button class="mnav active" data-pane="left">工程</button>
+  <button class="mnav" data-pane="center">画布</button>
+  <button class="mnav" data-pane="right">门禁 · 比对 · 器件</button>
+</nav>
+
+<footer class="statusbar">
+  <span id="status-msg">就绪</span>
+  <span class="spacer"></span>
+  <span class="mono">#嘉立创EDA AI生态热身赛</span>
+</footer>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>
