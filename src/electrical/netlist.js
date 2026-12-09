@@ -3,7 +3,7 @@
 // 器件值、封装、料号来自原理图（PCB 侧只存 DeviceName，不存 Value）。两者按位号合并。
 import { extractPcbGeometry } from '../semantic/pcb.js';
 import { extractSchematicGeometry } from '../semantic/geometry.js';
-import { collectPads } from '../render/productSvg.js';
+import { collectPads } from '../semantic/pads.js';
 
 const MIL = 0.0254;
 
