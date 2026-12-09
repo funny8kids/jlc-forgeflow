@@ -99,6 +99,7 @@ ForgeFlow 不是重新开发一套 EDA，也不是简单包装 Git 或嘉立创 
 | **Forge Diff** | 语义比对：器件增删、电气变更、布局变更、**引脚级连接变更**、网络增删 |
 | **Forge Impact** | 从导线端点几何反查「器件.引脚 → 网络」，定位受影响连接 |
 | **Forge Gate** | 通过嘉立创 EDA 执行真实 ERC / DRC，给出阻断结论 |
+| **Forge Elec** | 电路工作点复核：自研 MNA 瞬态求解，抓出 ERC / DRC 查不出的功能性缺陷 |
 | **Forge Live** | `.eprj2` 实时通道：复用已打开的编辑器会话读出图元，绕开无法离线解码的限制 |
 | **Forge Studio** | 可视化界面：原理图 / PCB 渲染、器件检查器、BOM 筛选、语义比对面板、门禁面板 |
 
@@ -119,9 +120,10 @@ node bin/forge.js snapshot $P     # 硬件语义快照：BOM、位号、料号�
 node bin/forge.js pcb      $P     # PCB 几何统计
 node bin/forge.js diff     $P <改版.eprj3>   # 语义比对
 node bin/forge.js gate     $P     # 质量门禁，有违规时退出码为 1
+node bin/forge.js elec     $P     # 电路工作点复核，有缺陷时退出码为 1
 
 # 测试
-npm test                      # 14 个测试
+npm test                      # 15 个测试
 
 # 生成改版测试工程（用于端到端验证语义比对）
 npm run make:variant
@@ -131,8 +133,9 @@ npm run make:variant
 
 ```
 format/    行格式、文档切分、工程装载          ← 无依赖
-semantic/  语义提取、引脚网表、比对、摘要、跨源补全
+semantic/  语义提取、引脚网表、比对、摘要、跨源补全、封装焊盘
 render/    SVG 渲染                            ← 依赖 semantic
+electrical/ 电路工作点复核：网表装配 + MNA 求解 + 波形结论  ← 依赖 semantic
 live/      .eprj2 实时通道                      ← 依赖 eda
 eda.js     CLI 调用封装        gate.js  质量门禁
 workspace.js  根目录发现 + 按 mtime 失效的工程缓存
@@ -188,16 +191,27 @@ server.js  HTTP 装配（路由表）  bin/forge.js  CLI 入口
 
 用 `scripts/build-board.js` 等 6 个阶段脚本，通过嘉立创 EDA CLI 真实做出一块板：
 
-**电路**：NE555 无稳态 + 1 MΩ / 1 µF 调制 CV 脚实现呼吸，S8050 驱动 LED；
+**电路**：NE555 慢速无稳态（47 kΩ / 56 kΩ / 22 µF，周期 2.42 s），定时电容三角波
+经 Q2 / Q1 达林顿射极负反馈做恒流驱动 LED，电流 0 → 11.7 mA；
 TP4056 + Type-C 16P 充电（CC1 / CC2 各接 5.1 kΩ 下拉）；PH2.0 电池座。
 
 | 验证项 | 结果 |
 | --- | --- |
-| 网表 | 13 个网络与设计完全一致 |
+| 网表 | 14 个网络与设计完全一致 |
 | ERC | 5 项告警，无错误 |
-| 布线 | 210 走线 + 12 过孔，飞线 0（全部布通） |
+| 布线 | 217 走线 + 12 过孔，飞线 0（全部布通） |
 | **DRC** | **通过，0 违规** |
-| BOM | 14 行，每颗料都有立创编号 |
+| BOM | 16 行 19 颗料，每颗料都有立创编号 |
+| 导出 | Gerber / BOM / 坐标文件 / 3D（OBJ + STEP）齐全 |
+
+**为什么不用「快 PWM + CV 调制」**：555 的 CV 脚内部是 5k-5k-5k 分压（戴维南 3.33 kΩ），
+1 MΩ 上拉被压制 300 倍——CV 时间常数只有 3.3 ms 而非设计的 1 s，CV 稳态 2.4708 V 与
+2/3·VBAT 的 2.4667 V 仅差 4 mV，输出锁死在 48 Hz / 67% 占空比。**板子根本不会呼吸**，
+而 ERC / DRC 全过、飞线为零。这个缺陷由下面的电路工作点复核抓出来。
+
+**LED 换红光**：蓝光 `19-217/BHC-ZL1M2RY/3T` Vf 2.8 V，在 3.7 V 锂电上做模拟恒流
+只剩 0.6 V 余量，不够 1.3 V 的达林顿压降；且该型号已停产。改用同封装在售的
+`19-217/R6C-AL1M2VY/3T`（Vf 1.95 V），亏电 3.0 V 时 Q1 仍有 0.35 V 的 V_CE 余量。
 
 **DRC 清零的关键**：自动布线始终让走线贴着 USB-C 的开槽区，
 加禁布区（`EPCB_PrimitiveRegionRuleType.NO_WIRES`）后重布才清零——见 `scripts/pcb-stage6.js`。
@@ -206,6 +220,11 @@ TP4056 + Type-C 16P 充电（CC1 / CC2 各接 5.1 kΩ 下拉）；PH2.0 电池�
 `scripts/patch-schematic-attrs.js` 直接改写 `.esch2` 里的 ATTR 记录补上库属性
 （格式已知，且编辑器会重读磁盘改动）。注意 `partId` 记的是**符号名**，
 和器件库里的器件名不一定相同，需要别名映射。
+
+**图纸边框不是器件**：新建图纸会自带一个标题栏图符，它也是一条 `COMPONENT` 记录，
+位号写成未分配的 `U?`、无引脚、无封装、无值。把它当器件会让原理图比 PCB 多出一颗料，
+BOM 与比对结果一起失真。`bomComponents` 因此剔除带 `?` 的位号；
+修好后原理图与 PCB 的器件集完全一致（各 19 颗）。
 
 ### 布局返工
 
@@ -222,12 +241,46 @@ TP4056 + Type-C 16P 充电（CC1 / CC2 各接 5.1 kΩ 下拉）；PH2.0 电池�
 返工时踩到的坑：J1（USB-C）底部有 23.6 × 51.2 mil 的开槽孔，R7 / R8 压上去会触发 24 条 DRC 违规，
 必须避开；旧禁布区残留会挡住新布线，要先清空再重布。
 
-产出位于 `C:\Users\15240\Documents\LCEDA-Pro\projects\555 Breathing LED\`：
-`BreathingLED-Gerber`、`BreathingLED-BOM.csv`、`BreathingLED-PnP`。
+产出位于 `C:\Users\15240\Documents\LCEDA-Pro\projects\555 Breathing LED v2\`：
+`BreathingLED-Gerber`、`BreathingLED-BOM.csv`、`BreathingLED-PnP`、
+`BreathingLED-3D.obj` + `.mtl`、`BreathingLED-3D.step`。
 
 ---
 
-## 八、3D 渲染
+## 八、电路工作点复核
+
+ERC / DRC 查的是**结构**：网表连不连、走线违不违规则。
+它们查不出**功能对不对**——原板「不会呼吸」就是个反例，规则全过但电路不工作。
+
+`src/electrical/` 从原理图取器件值、从 PCB 焊盘取引脚编号与网络，建出电路图后
+做瞬态仿真（MNA + 后向欧拉 + 分段线性器件模型），再从波形提取结论：
+
+```bash
+node bin/forge.js elec <工程.eprj3>     # 有 error 级结论时退出码为 1
+```
+
+| 指标 | 原板（不会呼吸） | 新板（已修） |
+| --- | --- | --- |
+| 主振荡 | 48.31 Hz | **0.40 Hz（周期 2.482 s）** |
+| CV 调制网络 | **C4 压差恒定 → error** | 识别为旁路电容，正常 |
+| LED 导通占比 | 100.0%，无调制 | **94.9%，有呼吸** |
+| 三极管 V_CE 最小 | 0.292 V | 0.595 V |
+| 退出码 | **1** | 0 |
+
+检查项都是通用的，不针对具体板子：
+
+- **RC 网络里的电容若电压恒定** → 电阻没能驱动它，这个网络没有在工作（error）
+- **LED 全程不导通** → 正向压差始终低于 V_f（error）
+- **LED 导通占比 100%** → 没有调制效果（info）
+- **三极管 V_CE 过低** → 已进饱和，恒流控制失效（error）
+- **无节点周期性摆动** → 定时电路没起振（error）
+
+建模时踩到的坑：器件引脚顺序不能假设「脚 1 = 阳极」（不同封装焊盘编号相反），
+改用电路结构判定——接在驱动管集电极那端是阴极。
+
+---
+
+## 九、3D 渲染
 
 成图用的是**嘉立创官方 3D 模型库**导出的模型，不是自行建模：
 
@@ -255,13 +308,14 @@ blender --background --python video/render-eda3d.py -- --azimuth 90 --elevation 
 
 ---
 
-## 九、演示视频
+## 十、演示视频
 
 演示视频由**真实界面截图**合成，不含任何伪造数据：
 
 ```bash
 cd video && npm install          # 仅视频工具需要依赖（ffmpeg-static）
 node video/make-product.mjs      # 生成 2D 成品图（供视频采集）
+node video/make-elec-card.mjs     # 生成电气复核对照卡（内容取自真实复核结果）
 node video/capture.mjs           # 无头 Edge 逐帧采集真实界面
 node video/assemble.mjs          # ffmpeg 合成 MP4（缓推镜头 + 淡入淡出）
 ```
@@ -275,20 +329,21 @@ node video/assemble.mjs          # ffmpeg 合成 MP4（缓推镜头 + 淡入淡�
 | `baseline` | 设为对比基准 |
 | `diff` | 语义比对：U1 平移 50 单位，48 个引脚全部断开 |
 | `gate` | 运行质量门禁，通过嘉立创 EDA 执行真实 ERC / DRC |
-| `board` / `board-pcb` | 555 呼吸灯板的原理图与 PCB |
+| `board` / `board-pcb` | 555 呼吸灯板 v2 的原理图与 PCB |
+| `09d-elec` | 电路工作点复核：原板与新板的结论对照 |
 
-成片共 11 个场景、1 分 38 秒，除界面截图外还插入了 2D 成品图与 3D 渲染两张成图。
+成片共 13 个场景、1 分 49 秒，除界面截图外还插入了 2D 成品图、3D 渲染成图与电气复核对照卡。
 
 场景定义见 `public/film.js`，字幕卡见 `video/cards/`。
 
 ---
 
-## 十、目录结构
+## 十一、目录结构
 
 ```
 jlc-forgeflow/
 ├── server.js                 HTTP 装配与路由表
-├── bin/forge.js              CLI 入口（stats / snapshot / pcb / diff / gate）
+├── bin/forge.js              CLI 入口（stats / snapshot / pcb / diff / gate / elec）
 ├── src/
 │   ├── eda.js                CLI 调用封装（统一 JSON 信封）
 │   ├── gate.js               质量门禁（真实 ERC / DRC）
@@ -296,9 +351,10 @@ jlc-forgeflow/
 │   ├── live/                 .eprj2 实时提取通道（编辑器脚本 + 适配器）
 │   ├── format/               eprj3 行格式、文档切分、工程装载
 │   ├── semantic/             原理图 / PCB 语义提取、引脚网表、语义比对、摘要、跨源补全
+│   ├── electrical/           电路工作点复核：网表装配、MNA 瞬态求解、波形结论提取
 │   └── render/               原理图 / PCB 的 SVG 渲染
 ├── public/                   可视化界面（含 ?film= 演示模式）
-├── scripts/                  建板脚本（6 阶段 + 精细布局）与改版工程生成器
+├── scripts/                  建板脚本（6 阶段 + 精细布局）、导出脚本与改版工程生成器
 ├── docs/                     成品图与 3D 渲染成图
 ├── tests/                    测试与官方参考工程夹具
 └── video/                    演示视频与 3D 渲染工具（独立依赖）
@@ -306,6 +362,6 @@ jlc-forgeflow/
 
 ---
 
-## 十一、许可
+## 十二、许可
 
 MIT
