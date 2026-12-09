@@ -6,6 +6,7 @@ import { summarizeSheetGeometry, summarizePcbGeometry } from '../src/semantic/su
 import { buildPcbAttributeIndex, enrichFromPcb } from '../src/semantic/enrich.js';
 import { diffSchematics } from '../src/semantic/diff.js';
 import { runGate } from '../src/gate.js';
+import { reviewElectrical } from '../src/electrical/index.js';
 
 const USAGE = `forge <command> [args]
 
@@ -15,6 +16,7 @@ Commands:
   pcb <project>                PCB 几何统计（层、器件、走线、过孔、网络）
   diff <before> <after>        语义比对：器件增删、电气变更、布局变更、引脚级连接变更
   gate <project>               质量门禁：通过嘉立创 EDA 执行真实 ERC / DRC，有违规时退出码为 1
+  elec <project>               电路工作点复核：瞬态仿真后检查振荡、调制网络、LED 电流、三极管工作区
 `;
 
 const [cmd, ...args] = process.argv.slice(2);
@@ -124,6 +126,14 @@ switch (cmd) {
       after: { file: args[1], bomComponents: B.geometry.components.filter((c) => c.designator).length },
       ...diffSchematics(A.geometry, B.geometry, A.pinNets, B.pinNets),
     });
+    break;
+  }
+
+  case 'elec': {
+    const r = reviewElectrical(load(args[0]).file);
+    print(r);
+    // 有 error 级结论就让它拦住流程，和门禁同一个约定
+    process.exit(r.findings.some((f) => f.level === 'error') ? 1 : 0);
     break;
   }
 
