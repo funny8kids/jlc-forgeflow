@@ -10,12 +10,6 @@ video/frames/
 video/*.mp4
 video/check/
 
-# FreeCAD/Blender 中间产物（STEP 与渲染图已存入 docs/）
-video/stl_*.stl
-video/board.json
-video/render-3d.png
-video/diag.py
-video/diag_render.py
-video/__pycache__/
+# 嘉立创 3D 导出模型与渲染中间产物（成图已存入 docs/）
 video/eda3d/
 video/render-eda3d.png

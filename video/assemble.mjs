@@ -28,6 +28,7 @@ const DURATIONS = {
   '08-board': 8,
   '09-board-pcb': 8,
   '09b-product': 9,
+  '09c-render3d': 9,
   '10-limits': 10,
 };
 

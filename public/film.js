@@ -37,7 +37,7 @@ const SCENES = {
     view: 'schematic',
   },
   'board-pcb': {
-    caption: '555 呼吸灯板 PCB → DRC 0 违规 / 275 走线 / 28 过孔 / 飞线 0',
+    caption: '555 呼吸灯板 PCB → DRC 0 违规 / 210 走线 / 12 过孔 / 飞线 0',
     project: '555 Breathing LED',
     view: 'pcb',
   },
