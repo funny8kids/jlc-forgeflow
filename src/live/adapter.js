@@ -57,16 +57,3 @@ export function adaptLivePcb(pcb) {
     nets: [...nets].sort(),
   };
 }
-
-export function summarizeLiveSheet(geometry) {
-  const bom = geometry.components.filter((c) => c.designator);
-  const nets = new Set(geometry.wires.map((w) => w.net).filter(Boolean));
-  return {
-    componentRecords: geometry.components.length,
-    bomComponents: bom.length,
-    wires: geometry.wires.length,
-    segments: geometry.wires.reduce((n, w) => n + (w.segments?.length ?? 0), 0),
-    nets: nets.size,
-    netLabels: geometry.netLabels.length,
-  };
-}

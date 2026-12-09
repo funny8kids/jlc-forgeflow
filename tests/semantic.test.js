@@ -9,6 +9,9 @@ import { extractPcbGeometry } from '../src/semantic/pcb.js';
 import { renderSchematicSvg } from '../src/render/svg.js';
 import { renderPcbSvg } from '../src/render/pcbSvg.js';
 import { diffSchematics } from '../src/semantic/diff.js';
+import { summarizeSheetGeometry, summarizePcbGeometry } from '../src/semantic/summary.js';
+import { buildPcbAttributeIndex, enrichFromPcb } from '../src/semantic/enrich.js';
+import { adaptLiveSheet } from '../src/live/adapter.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = join(here, 'fixtures', 'prompt-badge-4layer', 'prompt-badge-4layer.eprj3');
@@ -137,4 +140,62 @@ test('渲染：原理图与 PCB 都能生成 SVG', () => {
   assert.match(pcb, /<svg[^>]*class="pcb"/);
   assert.match(pcb, /class="track"/);
   assert.match(pcb, /class="via"/);
+});
+
+test('摘要：离线与实时通道口径一致', () => {
+  const { project, geometry } = loadGeometry();
+  const sch = summarizeSheetGeometry(geometry);
+  assert.equal(sch.componentRecords, 336);
+  assert.equal(sch.bomComponents, 294);
+  assert.equal(sch.wires, 229);
+  assert.equal(sch.segments, 1216);
+  assert.equal(sch.nets, 74);
+
+  const pcb = summarizePcbGeometry(extractPcbGeometry(project.pcbs[0].doc, project.pcbs[0].documents));
+  assert.equal(pcb.components, 295);
+  assert.equal(pcb.tracks, 2475);
+  assert.equal(pcb.vias, 380);
+  assert.ok(pcb.layers > 0);
+
+  // 实时通道经适配后是同一套几何形状，摘要必须给出同样的口径
+  const live = adaptLiveSheet({ components: [], wires: [], netLabels: [] });
+  assert.deepEqual(summarizeSheetGeometry(live), {
+    componentRecords: 0,
+    bomComponents: 0,
+    wires: 0,
+    segments: 0,
+    nets: 0,
+    netLabels: 0,
+  });
+});
+
+test('跨源补全：原理图属性为空时按位号从 PCB 侧取', () => {
+  const index = new Map([
+    ['R1', { value: '5.1kΩ', footprint: '0402', manufacturerPart: 'M1', supplierPart: 'C25905' }],
+  ]);
+
+  const out = enrichFromPcb(
+    [
+      { id: 'a', designator: 'R1', value: null, footprint: null, manufacturerPart: null, supplierPart: null },
+      { id: 'b', designator: 'R2', value: '10k', footprint: '0603', manufacturerPart: null, supplierPart: null },
+      { id: 'c', designator: null, value: null, footprint: null, manufacturerPart: null, supplierPart: null },
+    ],
+    index,
+  );
+
+  assert.equal(out[0].value, '5.1kΩ');
+  assert.equal(out[0].footprint, '0402');
+  assert.equal(out[0].supplierPart, 'C25905');
+  // 原理图侧已有值时不被 PCB 覆盖
+  assert.equal(out[1].value, '10k');
+  assert.equal(out[1].footprint, '0603');
+  assert.equal(out[1].manufacturerPart, null);
+  // 无位号则无从匹配，字段收敛为 null
+  assert.equal(out[2].value, null);
+});
+
+test('跨源补全：工程没有 PCB 时返回空索引', () => {
+  const project = { pcbs: [] };
+  assert.equal(buildPcbAttributeIndex(project).size, 0);
+  assert.equal(buildPcbAttributeIndex({ pcbs: [{ doc: null }] }).size, 0);
 });
