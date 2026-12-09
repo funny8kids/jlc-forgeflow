@@ -11,6 +11,17 @@ function resolveValue(attrs) {
   return name ?? null;
 }
 
+// 位号带 ? 表示编号尚未分配。图纸边框 / 标题栏图符就是这样一条 COMPONENT 记录：
+// 无引脚、无封装、无值，却带一个 U? 位号。它不是真实料号，
+// 计入 BOM 会让原理图比 PCB 凭空多出一颗器件，器件增删比对一起失真。
+function isUnnumbered(designator) {
+  return Boolean(designator) && String(designator).includes('?');
+}
+
+export function isBomComponent(c) {
+  return Boolean(c.designator) && !isUnnumbered(c.designator);
+}
+
 export function extractComponents(pageDoc) {
   const byId = new Map();
 
@@ -37,6 +48,7 @@ export function extractComponents(pageDoc) {
   return [...byId.values()].map((c) => ({
     id: c.id,
     designator: c.attrs.Designator ?? null,
+    unnumbered: isUnnumbered(c.attrs.Designator),
     value: resolveValue(c.attrs),
     // Footprint 存的是指向封装文档的 uuid，Supplier Footprint 才是可读名；
     // 补齐库属性后两者都可能有值，展示与比对一律用可读名。
@@ -55,7 +67,7 @@ export function extractComponents(pageDoc) {
   }));
 }
 
-// 位号是电路工程的唯一身份标识，只有带位号的器件才计入 BOM。
+// 位号是电路工程的唯一身份标识，只有带位号且已编号的器件才计入 BOM。
 export function bomComponents(components) {
-  return components.filter((c) => c.designator);
+  return components.filter(isBomComponent);
 }

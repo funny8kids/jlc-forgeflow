@@ -296,7 +296,7 @@ function renderInspector(c) {
 function renderBom() {
   const filter = $('bom-filter').value.trim().toLowerCase();
   const list = state.geometry.components
-    .filter((c) => c.designator)
+    .filter((c) => c.designator && !c.unnumbered)
     .filter((c) => {
       if (!filter) return true;
       return [c.designator, c.value, c.footprint, c.supplierPart, c.manufacturerPart]

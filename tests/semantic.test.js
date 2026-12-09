@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 
 import { loadProject } from '../src/format/project.js';
 import { extractSchematicGeometry, buildPinNets } from '../src/semantic/geometry.js';
+import { bomComponents } from '../src/semantic/schematic.js';
 import { extractPcbGeometry } from '../src/semantic/pcb.js';
 import { renderSchematicSvg } from '../src/render/svg.js';
 import { renderPcbSvg } from '../src/render/pcbSvg.js';
@@ -198,4 +199,13 @@ test('跨源补全：工程没有 PCB 时返回空索引', () => {
   const project = { pcbs: [] };
   assert.equal(buildPcbAttributeIndex(project).size, 0);
   assert.equal(buildPcbAttributeIndex({ pcbs: [{ doc: null }] }).size, 0);
+});
+
+test('BOM 计数：未编号的图符不计入器件', () => {
+  const components = [
+    { designator: 'R1' },
+    { designator: 'U?' }, // 图纸边框 / 编号尚未分配
+    { designator: null },
+  ];
+  assert.deepEqual(bomComponents(components).map((c) => c.designator), ['R1']);
 });

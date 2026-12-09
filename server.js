@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { extractSchematicGeometry, buildPinNets } from './src/semantic/geometry.js';
 import { extractPcbGeometry } from './src/semantic/pcb.js';
 import { summarizeSheetGeometry, summarizePcbGeometry } from './src/semantic/summary.js';
-import { buildPcbAttributeIndex, enrichFromPcb } from './src/semantic/enrich.js';
+import { buildPcbAttributeIndex, enrichFromPcb, buildSchematicAttributeIndex, enrichPcbFromSchematic } from './src/semantic/enrich.js';
 import { diffSchematics } from './src/semantic/diff.js';
 import { renderSchematicSvg } from './src/render/svg.js';
 import { renderPcbSvg } from './src/render/pcbSvg.js';
@@ -149,7 +149,7 @@ const ROUTES = {
     return {
       pcb: { uuid: pcb.uuid, title: pcb.title, file: pcb.file },
       layers: geometry.layers,
-      components: geometry.components,
+      components: enrichPcbFromSchematic(geometry.components, buildSchematicAttributeIndex(project)),
       tracks: geometry.tracks,
       vias: geometry.vias,
       pours: geometry.pours,

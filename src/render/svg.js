@@ -72,7 +72,7 @@ export function renderSchematicSvg(geometry, options = {}) {
       parts.push(`<line x1="${sx(head.x)}" y1="${sy(head.y)}" x2="${sx(tail.x)}" y2="${sy(tail.y)}" class="pin"/>`);
     }
 
-    if (c.x !== null && c.designator) {
+    if (c.x !== null && c.designator && !c.unnumbered) {
       parts.push(`<text x="${sx(c.x)}" y="${sy(c.y)}" class="ref" dy="-6">${esc(c.designator)}</text>`);
     }
     parts.push('</g>');
