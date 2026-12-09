@@ -71,6 +71,8 @@ ForgeFlow 不是重新开发一套 EDA，也不是简单包装 Git 或嘉立创 
 | **官方禁止 AI 直接改写磁盘工程** | 编辑器与磁盘双向同步，并发写入会损坏工程 |
 | **`.eprj2` 文档内容是私有压缩** | SQLite + 自定义压缩（brotli 解出 0 字节），无法离线解码 |
 | **`.eprj2` 上器件 / 焊盘 API 不可用** | 编辑器抛 `null.map`，只能读到走线、过孔与网络 |
+| **3D 模型导出必须在在线模式** | `pcb_ManufactureData.get3DFile` 在 HALF_OFFLINE 下返回 null，切到 ONLINE 后返回 OBJ + STEP |
+| **导出 OBJ 的 Y 轴朝上由物体旋转承载** | 导入器把轴向转换写进 `rotation_euler`，不是烘进网格；按本地坐标算包围盒会判错厚度轴 |
 
 **因此 ForgeFlow 的边界是：只读解析快照（安全），一切写入走 CLI / invoke。**
 
@@ -110,16 +112,36 @@ ForgeFlow 不是重新开发一套 EDA，也不是简单包装 Git 或嘉立创 
 # 启动可视化界面
 npm start                     # http://127.0.0.1:4173
 
-# 命令行
-node bin/forge.js stats tests/fixtures/prompt-badge-4layer/prompt-badge-4layer.eprj3
-node bin/forge.js snapshot tests/fixtures/prompt-badge-4layer/prompt-badge-4layer.eprj3
+# 命令行（与界面共用同一套语义层，可直接接进 CI）
+P=tests/fixtures/prompt-badge-4layer/prompt-badge-4layer.eprj3
+node bin/forge.js stats    $P     # 工程统计
+node bin/forge.js snapshot $P     # 硬件语义快照：BOM、位号、料号、引脚网表
+node bin/forge.js pcb      $P     # PCB 几何统计
+node bin/forge.js diff     $P <改版.eprj3>   # 语义比对
+node bin/forge.js gate     $P     # 质量门禁，有违规时退出码为 1
 
 # 测试
-npm test                      # 11 个测试
+npm test                      # 14 个测试
 
 # 生成改版测试工程（用于端到端验证语义比对）
 npm run make:variant
 ```
+
+### 架构
+
+```
+format/    行格式、文档切分、工程装载          ← 无依赖
+semantic/  语义提取、引脚网表、比对、摘要、跨源补全
+render/    SVG 渲染                            ← 依赖 semantic
+live/      .eprj2 实时通道                      ← 依赖 eda
+eda.js     CLI 调用封装        gate.js  质量门禁
+workspace.js  根目录发现 + 按 mtime 失效的工程缓存
+server.js  HTTP 装配（路由表）  bin/forge.js  CLI 入口
+```
+
+两个入口共用同一套语义层：CLI 与界面的统计口径、比对结果、门禁结论完全一致。
+工程解析结果按文件 mtime 缓存——官方参考工程 5 万行，冷解析约 70ms，
+命中缓存后一次 `/api/project` 从 33ms 降到 9ms，编辑器写盘后自动失效。
 
 ### 界面操作流程
 
@@ -173,7 +195,7 @@ TP4056 + Type-C 16P 充电（CC1 / CC2 各接 5.1 kΩ 下拉）；PH2.0 电池�
 | --- | --- |
 | 网表 | 13 个网络与设计完全一致 |
 | ERC | 5 项告警，无错误 |
-| 布线 | 275 走线 + 28 过孔，飞线 0（全部布通） |
+| 布线 | 210 走线 + 12 过孔，飞线 0（全部布通） |
 | **DRC** | **通过，0 违规** |
 | BOM | 14 行，每颗料都有立创编号 |
 
@@ -185,17 +207,61 @@ TP4056 + Type-C 16P 充电（CC1 / CC2 各接 5.1 kΩ 下拉）；PH2.0 电池�
 （格式已知，且编辑器会重读磁盘改动）。注意 `partId` 记的是**符号名**，
 和器件库里的器件名不一定相同，需要别名映射。
 
+### 布局返工
+
+首版自动布局板框 76 × 51 mm、器件覆盖率 7.3%，走线绕远且大片空板。
+`scripts/relayout-v2.js` 按功能成排重排后：
+
+| 指标 | 首版 | 返工后 |
+| --- | --- | --- |
+| 板框 | 76 × 51 mm（3871 mm²） | **33.0 × 21.0 mm（693 mm²）** |
+| 器件覆盖率 | 7.3% | **40.9%** |
+| 走线总长 | 503 mm | **241 mm** |
+| 最长单段走线 | 25.7 mm | **7.0 mm** |
+
+返工时踩到的坑：J1（USB-C）底部有 23.6 × 51.2 mil 的开槽孔，R7 / R8 压上去会触发 24 条 DRC 违规，
+必须避开；旧禁布区残留会挡住新布线，要先清空再重布。
+
 产出位于 `C:\Users\15240\Documents\LCEDA-Pro\projects\555 Breathing LED\`：
 `BreathingLED-Gerber`、`BreathingLED-BOM.csv`、`BreathingLED-PnP`。
 
 ---
 
-## 八、演示视频
+## 八、3D 渲染
+
+成图用的是**嘉立创官方 3D 模型库**导出的模型，不是自行建模：
+
+```bash
+# 1. 导出：需在在线模式下用 CLI 取 3D 文件（OBJ + STEP）
+#    pcb_ManufactureData.get3DFile('BreathingLED-3D', 'OBJ', ...)
+#    产物放到 video/eda3d/
+
+# 2. 渲染
+blender --background --python video/render-eda3d.py -- --azimuth 90 --elevation 50 --exposure -2.8
+```
+
+| 成图 | 说明 |
+| --- | --- |
+| `docs/product-555-breathing-led.png` | 2D 成品图，由 `src/render/productSvg.js` 按真实板框渲染 |
+| `docs/render-3d-jlc-eda.png` | 3D 实体渲染，Blender Cycles |
+
+**两个必须注意的坑**：
+
+- **在线模式**：`get3DFile` 在 HALF_OFFLINE 下返回 null，只有 ONLINE 才拿得到模型。
+- **近裁剪面**：板子只有几厘米，Blender 相机默认 `clip_start = 0.1 m` 会把模型切掉大半，
+  表现为「板子偏右 / 只剩一条边 / 整张图全空」。必须显式调小。
+
+脚本按包围盒投影迭代取景，保证板子居中且填满画幅，不依赖手调距离。
+
+---
+
+## 九、演示视频
 
 演示视频由**真实界面截图**合成，不含任何伪造数据：
 
 ```bash
 cd video && npm install          # 仅视频工具需要依赖（ffmpeg-static）
+node video/make-product.mjs      # 生成 2D 成品图（供视频采集）
 node video/capture.mjs           # 无头 Edge 逐帧采集真实界面
 node video/assemble.mjs          # ffmpeg 合成 MP4（缓推镜头 + 淡入淡出）
 ```
@@ -211,31 +277,35 @@ node video/assemble.mjs          # ffmpeg 合成 MP4（缓推镜头 + 淡入淡�
 | `gate` | 运行质量门禁，通过嘉立创 EDA 执行真实 ERC / DRC |
 | `board` / `board-pcb` | 555 呼吸灯板的原理图与 PCB |
 
+成片共 11 个场景、1 分 38 秒，除界面截图外还插入了 2D 成品图与 3D 渲染两张成图。
+
 场景定义见 `public/film.js`，字幕卡见 `video/cards/`。
 
 ---
 
-## 九、目录结构
+## 十、目录结构
 
 ```
 jlc-forgeflow/
-├── server.js                 HTTP 服务 + API
-├── bin/forge.js              CLI 入口
+├── server.js                 HTTP 装配与路由表
+├── bin/forge.js              CLI 入口（stats / snapshot / pcb / diff / gate）
 ├── src/
 │   ├── eda.js                CLI 调用封装（统一 JSON 信封）
 │   ├── gate.js               质量门禁（真实 ERC / DRC）
+│   ├── workspace.js          根目录发现 + 工程缓存
 │   ├── live/                 .eprj2 实时提取通道（编辑器脚本 + 适配器）
 │   ├── format/               eprj3 行格式、文档切分、工程装载
-│   ├── semantic/             原理图 / PCB 语义提取、引脚网表、语义比对
+│   ├── semantic/             原理图 / PCB 语义提取、引脚网表、语义比对、摘要、跨源补全
 │   └── render/               原理图 / PCB 的 SVG 渲染
 ├── public/                   可视化界面（含 ?film= 演示模式）
-├── scripts/                  建板脚本（6 阶段）与改版工程生成器
+├── scripts/                  建板脚本（6 阶段 + 精细布局）与改版工程生成器
+├── docs/                     成品图与 3D 渲染成图
 ├── tests/                    测试与官方参考工程夹具
-└── video/                    演示视频制作工具（独立依赖）
+└── video/                    演示视频与 3D 渲染工具（独立依赖）
 ```
 
 ---
 
-## 十、许可
+## 十一、许可
 
 MIT
