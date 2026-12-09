@@ -1,0 +1,73 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+html,body{margin:0;height:100%;background:#0d1117;color:#dbe4ee;
+  font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;overflow:hidden}
+.wrap{height:100%;display:flex;flex-direction:column;padding:44px 56px 34px;box-sizing:border-box}
+h2{font-size:40px;margin:0 0 6px;color:#fff}
+.sub{font-size:20px;color:#7d8b9b;margin-bottom:26px}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start}
+.panel{background:#11161d;border:1px solid #26303c;border-radius:10px;overflow:hidden}
+.panel.bad{border-color:#5a2b2b}
+.panel.good{border-color:#2b5a44}
+.head{display:flex;align-items:center;gap:12px;padding:13px 18px;background:#161d26;border-bottom:1px solid #26303c}
+.dot{width:10px;height:10px;border-radius:50%;background:#7d8b9b}
+.panel.bad .dot{background:#ff6b6b}
+.panel.good .dot{background:#58d68d}
+.name{font-size:19px;color:#fff;font-weight:600}
+.code{margin-left:auto;font-size:15px;padding:3px 11px;border-radius:5px;
+  font-family:"Cascadia Mono",Consolas,monospace}
+.code.bad{background:#3a1d1d;color:#ff8f8f}
+.code.ok{background:#16301f;color:#7ee0a0}
+.body{padding:16px 18px 18px;font-size:16px;line-height:1.75;
+  font-family:"Cascadia Mono",Consolas,monospace;color:#9fb0c3}
+.cmd{color:#e6edf3;margin-bottom:12px}
+.metric{color:#7ee0c0}
+.f{margin-top:9px;display:flex;gap:10px}
+.tag{flex:0 0 52px;font-size:13px;padding-top:2px}
+.f.error .tag{color:#ff6b6b}
+.f.warn .tag{color:#ffb454}
+.f.info .tag{color:#58d68d}
+.f.error .msg{color:#ffb3b3}
+.f.warn .msg{color:#ffd79a}
+.f.info .msg{color:#b6c8d8}
+</style></head><body><div class="wrap">
+<h2>电路工作点复核</h2>
+<div class="sub">规则全过、DRC 0 违规，并不代表电路是工作的 —— 电气复核补上 ERC/DRC 查不出的那一类缺陷</div>
+<div class="panels">
+
+  <div class="panel bad">
+    <div class="head">
+      <span class="dot"></span>
+      <span class="name">原板：规则全过但不会呼吸</span>
+      <span class="code bad">forge elec → 退出码 1</span>
+    </div>
+    <div class="body">
+      <div class="cmd">$ forge elec 555 Breathing LED.eprj3</div>
+      <div class="metric">振荡 OUT · 0.021 s (48.31 Hz)</div>
+      <div class="metric">电容 C4 跨接 GND–CV 压差恒定</div>
+      <div class="metric">LED D1 导通占比 100.0%</div>
+      <div class="findings">
+      <div class="f info"><span class="tag">INFO </span><span class="msg">OUT 振荡，周期 0.021 s（48.309 Hz），摆幅 0.000~3.640 V</span></div>
+      <div class="f error"><span class="tag">ERROR</span><span class="msg">电容 C4 跨接 GND–CV，但两端压差恒为 0.00e+0 V——它所在的网络没有在工作</span></div>
+      <div class="f info"><span class="tag">INFO </span><span class="msg">LED D1 导通占比 100.0%，没有调制效果</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel good">
+    <div class="head">
+      <span class="dot"></span>
+      <span class="name">新板：达林顿恒流呼吸</span>
+      <span class="code ok">forge elec → 退出码 0</span>
+    </div>
+    <div class="body">
+      <div class="cmd">$ forge elec 555 Breathing LED v2.eprj3</div>
+      <div class="metric">振荡 DISCH · 2.482 s (0.40 Hz)</div>
+      <div class="metric">LED D1 导通占比 94.9%</div>
+      <div class="findings">
+      <div class="f info"><span class="tag">INFO </span><span class="msg">DISCH 振荡，周期 2.482 s（0.403 Hz），摆幅 0.002~3.137 V</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div></body></html>

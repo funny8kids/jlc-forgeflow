@@ -33,12 +33,12 @@ const SCENES = {
   },
   board: {
     caption: '真实任务：555 呼吸灯板（锂电池供电 + Type-C 充电）原理图',
-    project: '555 Breathing LED',
+    project: '555 Breathing LED v2',
     view: 'schematic',
   },
   'board-pcb': {
-    caption: '555 呼吸灯板 PCB → DRC 0 违规 / 210 走线 / 12 过孔 / 飞线 0',
-    project: '555 Breathing LED',
+    caption: '555 呼吸灯板 PCB → DRC 0 违规 / 217 走线 / 12 过孔 / 飞线 0',
+    project: '555 Breathing LED v2',
     view: 'pcb',
   },
 };

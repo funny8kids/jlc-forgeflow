@@ -8,12 +8,13 @@ import { fileURLToPath } from 'node:url';
 
 import { loadProject } from '../src/format/project.js';
 import { extractPcbGeometry } from '../src/semantic/pcb.js';
-import { collectPads, renderProductSvg } from '../src/render/productSvg.js';
+import { collectPads } from '../src/semantic/pads.js';
+import { renderProductSvg } from '../src/render/productSvg.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
 const PROJECT =
-  process.argv[2] ?? 'C:/Users/15240/Documents/LCEDA-Pro/projects/555 Breathing LED/555 Breathing LED.eprj3';
+  process.argv[2] ?? 'C:/Users/15240/Documents/LCEDA-Pro/projects/555 Breathing LED v2/555 Breathing LED v2.eprj3';
 
 const project = loadProject(PROJECT);
 const pcb = project.pcbs.find((x) => x.doc);

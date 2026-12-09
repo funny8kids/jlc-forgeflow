@@ -39,6 +39,7 @@ const SCENES = [
   { name: '09-board-pcb', url: `${BASE}/?film=board-pcb`, budget: 40000 },
   { name: '09b-product', url: `file:///${join(here, 'frames', 'product.html').replace(/\\/g, '/')}${bust}`, budget: 3000 },
   { name: '09c-render3d', url: `file:///${join(here, 'cards', 'render3d.html').replace(/\\/g, '/')}${bust}`, budget: 3000 },
+  { name: '09d-elec', url: `file:///${join(here, 'cards', 'elec.html').replace(/\\/g, '/')}${bust}`, budget: 3000 },
   { name: '10-limits', url: `file:///${join(here, 'cards', 'limits.html').replace(/\\/g, '/')}${bust}`, budget: 3000 },
 ];
 
