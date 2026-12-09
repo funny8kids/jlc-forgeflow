@@ -2,7 +2,20 @@
 // 用法：node scripts/pcb-stage1.js <sessionId>
 
 const out = {};
-const info = await eda.dmt_Project.getCurrentProjectInfo();
+// open --path 之后工程不会立刻成为「当前工程」，需要轮询等待
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let info = null;
+for (let i = 0; i < 60; i++) {
+  try {
+    info = await eda.dmt_Project.getCurrentProjectInfo();
+  } catch (e) {
+    info = null;
+  }
+  if (info && info.data && info.data[0]) break;
+  await sleep(500);
+}
+if (!info || !info.data || !info.data[0]) return { error: 'project not current' };
+
 const pcbUuid = info.data[0].pcb.uuid;
 out.pcbUuid = pcbUuid;
 

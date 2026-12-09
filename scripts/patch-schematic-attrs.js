@@ -2,18 +2,22 @@
 // 补齐原理图器件的库属性。
 // 建板时 add 未传 properties，编辑器只写了位号，其余 ATTR 值为 null。
 // 这里直接改写 .esch2 里的 ATTR 记录——格式已知，且编辑器会重读磁盘改动。
-// 用法：node scripts/patch-schematic-attrs.js <工程目录> <器件属性 JSON>
+// 用法：node scripts/patch-schematic-attrs.js <工程目录> <器件属性 JSON> [原理图目录名]
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-const [projectDir, propsFile] = process.argv.slice(2);
+const [projectDir, propsFile, schDirArg] = process.argv.slice(2);
 if (!projectDir || !propsFile) {
-  console.error('用法：node patch-schematic-attrs.js <工程目录> <器件属性JSON>');
+  console.error('用法：node patch-schematic-attrs.js <工程目录> <器件属性JSON> [原理图目录名]');
   process.exit(2);
 }
 
 const deviceProps = JSON.parse(readFileSync(propsFile, 'utf8'));
+
+// Footprint / Device / Symbol 是 EDA 内部引用键（值是 uuid），
+// 写进去会让下游把 uuid 当成封装名展示。补属性只填可读的业务字段。
+const INTERNAL_KEYS = new Set(['Symbol', 'Device', 'Footprint', 'Unique ID', 'Designator']);
 
 // partId 记的是符号名，和器件库里的器件名不一定相同，需要别名映射
 const ALIASES = {
@@ -42,7 +46,17 @@ function buildLine(header, payload) {
   return `${JSON.stringify(header)}||${payload === null ? '' : JSON.stringify(payload)}|`;
 }
 
-const schPath = join(projectDir, 'sch', 'Schematic1_1', 'P1.esch2');
+// 原理图目录名不固定（新建工程时 EDA 可能叫 Schematic1 或 Schematic1_1）
+function resolveSchDir() {
+  if (schDirArg) return schDirArg;
+  const schRoot = join(projectDir, 'sch');
+  if (!existsSync(schRoot)) throw new Error('工程里没有 sch 目录');
+  const dirs = readdirSync(schRoot, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+  if (dirs.length === 1) return dirs[0];
+  throw new Error(`sch 下有多个目录，请显式指定：${dirs.join(', ')}`);
+}
+
+const schPath = join(projectDir, 'sch', resolveSchDir(), 'P1.esch2');
 const lines = readFileSync(schPath, 'utf8').split(/\r?\n/);
 
 // 1) 器件 id → 器件名（partId 去掉 .N 后缀）
@@ -74,7 +88,7 @@ for (const line of lines) {
     continue;
   }
   const props = deviceProps[device];
-  if (!(payload.key in props) || props[payload.key] === null) {
+  if (!(payload.key in props) || props[payload.key] === null || INTERNAL_KEYS.has(payload.key)) {
     out.push(line);
     continue;
   }
