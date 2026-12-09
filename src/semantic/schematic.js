@@ -2,10 +2,13 @@
 // 位号、封装、料号等属性存在以 parentId 关联的 ATTR 记录里。
 
 function resolveValue(attrs) {
+  // Value 是器件值本体。Name 常写成模板表达式（={Value}），也可能被直接填成料号
+  // （例如 C5 的 Name 是 CC0603KRX7R9BB104，真值 100nF 在 Value 里），所以优先取 Value。
+  const value = attrs.Value;
+  if (typeof value === 'string' && value !== '' && value !== '-') return value;
   const name = attrs.Name;
-  // 器件库里 Name 常写成模板表达式（={Value}），真值在 Value 属性里
-  if (typeof name === 'string' && name.startsWith('=')) return attrs.Value ?? null;
-  return name ?? attrs.Value ?? null;
+  if (typeof name === 'string' && name.startsWith('=')) return null;
+  return name ?? null;
 }
 
 export function extractComponents(pageDoc) {
@@ -35,8 +38,9 @@ export function extractComponents(pageDoc) {
     id: c.id,
     designator: c.attrs.Designator ?? null,
     value: resolveValue(c.attrs),
-    // 原理图侧的 Footprint 可能未绑定，此时以器件库给出的封装为准
-    footprint: c.attrs.Footprint ?? c.attrs['Supplier Footprint'] ?? null,
+    // Footprint 存的是指向封装文档的 uuid，Supplier Footprint 才是可读名；
+    // 补齐库属性后两者都可能有值，展示与比对一律用可读名。
+    footprint: c.attrs['Supplier Footprint'] ?? c.attrs.Footprint ?? null,
     manufacturer: c.attrs.Manufacturer ?? null,
     manufacturerPart: c.attrs['Manufacturer Part'] ?? null,
     supplier: c.attrs.Supplier ?? null,
