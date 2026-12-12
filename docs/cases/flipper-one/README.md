@@ -7,7 +7,7 @@
 | 部分 | 状态 | 位置 |
 | --- | --- | --- |
 | 整机外壳（官方 B.1 模型） | 完成：STEP 解析 + 三张真实渲染 | `enclosure/ENCLOSURE.md` |
-| Debug Probe 电气（原理图 + PCB） | 原理图完成（174 线/174 标签，0 悬空引脚）；PCB 器件与网络导入完成，自动布线中 | 见下 |
+| Debug Probe 电气（原理图 + PCB） | 原理图完成并导出 PNG/网表/BOM；PCB 四层已布线，剩 14 根飞线与间距告警待收尾 | `../debug-probe/BUILD.md` |
 | Debug Probe 外壳 | 自建参数化外壳（按 50 器件布局更新后壁开口 8×3 mm） | `../debug-probe/enclosure/` |
 | 整机电气（原理图 / PCB） | 等官方 Altium 365 文件 | 见下 |
 

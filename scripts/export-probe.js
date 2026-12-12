@@ -35,6 +35,10 @@ try {
   out.failed.push('schpng ' + e.message);
 }
 
+// 回到 PCB 再收尾（getRatlines 只在 PCB 画布可用）
+const ptab = await eda.dmt_EditorControl.openDocument(pcbUuid);
+await eda.dmt_EditorControl.waitForDocumentReady(ptab, 60000);
+await new Promise((r) => setTimeout(r, 800));
 const rat = await eda.pcb_Document.getRatlines();
 out.ratlines = rat && rat.total;
 return out;
