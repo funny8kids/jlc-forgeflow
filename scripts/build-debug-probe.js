@@ -46,7 +46,7 @@ const PLAN = [
   ['J3', DEVICE.J3, 560, 430, 0],
   ['SW1', DEVICE.SW1, 700, 430, 0],
   ['SW2', DEVICE.SW2, 820, 430, 0],
-  ['SW3', DEVICE.SW2, 900, 430, 0],
+  ['SW3', DEVICE.SW2, 1000, 430, 0],
 
   ['D1', DEVICE.LED, 120, 300, 0],
   ['D2', DEVICE.LED, 220, 300, 0],
@@ -181,8 +181,11 @@ const NETS = [
   ['R22', '1', 'PROBE_IO20'], ['R22', '2', 'LED10_A'], ['D10', 'A', 'LED10_A'], ['D10', 'C', 'GND'],
 ];
 
-const STUB = 20;
+// 线桩 10：器件间距 80 时相邻线桩端点相距 20，不会重合丢标签
+const STUB = 10;
 const DIR = { left: [-STUB, 0], right: [STUB, 0], top: [0, STUB], bottom: [0, -STUB] };
+// 标签朝外：左侧引脚的标签向左展开，右侧向右，上下同理，避免相邻标签压字
+const LABEL_ROT = { left: 180, right: 0, top: 90, bottom: 270 };
 
 const out = { steps: [] };
 
@@ -280,7 +283,7 @@ for (const [ref, pinName, net] of NETS) {
     if (!w.ok) { wErr.push(ref + '.' + pinName + ' wire ' + JSON.stringify(w.error)); continue; }
     wires++;
 
-    const l = await eda.sch_SourcePrimitiveAttribute.addNetLabel({ ...ctx, net, x: ex, y: ey, rotation: 0, mirror: false });
+    const l = await eda.sch_SourcePrimitiveAttribute.addNetLabel({ ...ctx, net, x: ex, y: ey, rotation: LABEL_ROT[pin.side] ?? 0, mirror: false });
     if (!l.ok) { wErr.push(ref + '.' + pinName + ' label ' + JSON.stringify(l.error)); continue; }
     labels++;
   }

@@ -129,7 +129,7 @@ const rowHigh = r1k.filter((i) => i.y >= -2000).sort(byX);
 put(rowLow, ['R13', 'R14', 'R15', 'R16', 'R17', 'R18', 'R19', 'R20', 'R21', 'R22']);
 put(rowHigh, ['R2', 'R6']);
 put(take((i) => fpIs(i, 'R0603') && i.val === '10kΩ', 1), ['R1']);
-put(take((i) => fpIs(i, 'R0603') && i.val === '270Ω', 2), ['R7', 'R8']);
+put(take((i) => fpIs(i, 'R0603') && i.val === '27Ω', 2), ['R7', 'R8']);
 put(take((i) => fpIs(i, 'R0603') && i.val === '5.1kΩ', 2), ['R11', 'R12']);
 put(take((i) => fpIs(i, 'R0402'), 1), ['R3']);
 
