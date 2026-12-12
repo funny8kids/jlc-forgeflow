@@ -4,8 +4,7 @@ import { loadProject } from '../format/project.js';
 import { buildCircuit } from './netlist.js';
 import { analyzeCircuit } from './analyze.js';
 
-export function reviewElectrical(projectFile, options = {}) {
-  const project = loadProject(projectFile);
+export function reviewProject(project, options = {}) {
   const netlist = buildCircuit(project, options);
   const result = analyzeCircuit(netlist, options);
 
@@ -17,6 +16,10 @@ export function reviewElectrical(projectFile, options = {}) {
       .map((d) => ({ designator: d.designator, kind: d.kind, value: d.valueText, footprint: d.footprint })),
     ...result,
   };
+}
+
+export function reviewElectrical(projectFile, options = {}) {
+  return reviewProject(loadProject(projectFile), options);
 }
 
 export { buildCircuit, analyzeCircuit };

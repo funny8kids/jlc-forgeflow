@@ -100,8 +100,9 @@ ForgeFlow 不是重新开发一套 EDA，也不是简单包装 Git 或嘉立创 
 | **Forge Impact** | 从导线端点几何反查「器件.引脚 → 网络」，定位受影响连接 |
 | **Forge Gate** | 通过嘉立创 EDA 执行真实 ERC / DRC，给出阻断结论 |
 | **Forge Elec** | 电路工作点复核：自研 MNA 瞬态求解，抓出 ERC / DRC 查不出的功能性缺陷 |
+| **Forge Iterate** | 迭代版本链、变更影响面驱动重跑、一条命令跑完检查、改动前预演 |
 | **Forge Live** | `.eprj2` 实时通道：复用已打开的编辑器会话读出图元，绕开无法离线解码的限制 |
-| **Forge Studio** | 可视化界面：原理图 / PCB 渲染、器件检查器、BOM 筛选、语义比对面板、门禁面板 |
+| **Forge Studio** | 可视化界面：原理图 / PCB 渲染、器件检查器、BOM 筛选、语义比对面板、门禁面板、迭代历史 |
 
 ---
 
@@ -122,8 +123,14 @@ node bin/forge.js diff     $P <改版.eprj3>   # 语义比对
 node bin/forge.js gate     $P     # 质量门禁，有违规时退出码为 1
 node bin/forge.js elec     $P     # 电路工作点复核，有缺陷时退出码为 1
 
+# 迭代闭环
+node bin/forge.js check    $P     # 一次迭代检查：快照 → 比对上一版 → 按影响面重跑 → 落盘 → Markdown 报告
+node bin/forge.js check    $P --base <基准.eprj3> --note "换了 R1" --no-eda
+node bin/forge.js history  $P     # 迭代版本链：每次记录的时间、备注与结论
+node bin/forge.js rehearse $P --set R1=10k --remove C3   # 改动前预演，不动工程文件
+
 # 测试
-npm test                      # 15 个测试
+npm test                      # 28 个测试
 
 # 生成改版测试工程（用于端到端验证语义比对）
 npm run make:variant
@@ -136,6 +143,7 @@ format/    行格式、文档切分、工程装载          ← 无依赖
 semantic/  语义提取、引脚网表、比对、摘要、跨源补全、封装焊盘
 render/    SVG 渲染                            ← 依赖 semantic
 electrical/ 电路工作点复核：网表装配 + MNA 求解 + 波形结论  ← 依赖 semantic
+iterate/   快照、版本链、影响面判定、改动前预演  ← 依赖 semantic + electrical + gate
 live/      .eprj2 实时通道                      ← 依赖 eda
 eda.js     CLI 调用封装        gate.js  质量门禁
 workspace.js  根目录发现 + 按 mtime 失效的工程缓存
@@ -273,14 +281,66 @@ node bin/forge.js elec <工程.eprj3>     # 有 error 级结论时退出码为 1
 - **LED 全程不导通** → 正向压差始终低于 V_f（error）
 - **LED 导通占比 100%** → 没有调制效果（info）
 - **三极管 V_CE 过低** → 已进饱和，恒流控制失效（error）
-- **无节点周期性摆动** → 定时电路没起振（error）
+- **无节点周期性摆动** → 电路里有 NE555 却不起振才是 error；
+  没有被建模的定时器件（MCU / 晶振 / 振荡器）时只报 info——不能拿没有模型的东西判缺陷
+- **节点电压超出合理范围** → 该节点没有直流回路（悬空），读数作废并报 error；
+  只连到未建模器件（连接器 / IC 引脚）的节点降级成 info，因为板外通路不在仿真里
 
 建模时踩到的坑：器件引脚顺序不能假设「脚 1 = 阳极」（不同封装焊盘编号相反），
 改用电路结构判定——接在驱动管集电极那端是阴极。
 
+**这条链路的三个边界**（都由真实用例逼出来）：
+
+1. **覆盖范围要交代清楚**：结论里带 `coverage`，列出已建模的器件类型与未建模的位号。
+   拿掉定时电容做预演时，求解器会在悬空节点上算出 1200 万伏的 V_CE——
+   现在这类读数会被标为作废，而不是当成正常值报出去。
+2. **规模上限**：求解用稠密高斯消元，每步 O(n³)。超过 150 个未知量直接拒绝并提示按功能模块拆分，
+   不让它在 CI 里跑几个小时。
+3. **模型覆盖**：只有 R / C / 电压源 / 开关 / NPN / PNP / LED / NE555 有模型。
+   数字板上「没有振荡」是正常结论，不是缺陷。
+
 ---
 
-## 九、3D 渲染
+## 九、迭代闭环
+
+一条命令跑完一次迭代检查：
+
+```bash
+node bin/forge.js check <工程.eprj3>                      # 与上一条迭代记录比
+node bin/forge.js check <工程.eprj3> --base <基准.eprj3> --note "换了 R1"
+node bin/forge.js history <工程.eprj3>                     # 版本链
+```
+
+它做四件事：
+
+1. **快照**：把原理图语义、引脚网表、PCB 几何压成一条自包含记录，落在 `.forge/iterations/`（已 gitignore）。
+2. **比对**：与上一条记录（或 `--base`）做原理图 + PCB 两侧语义比对。
+   历史链上任意两次都能重新算出差异，不依赖当时的工程文件还在。
+3. **按影响面决定重跑**：
+
+   | 检查 | 依赖 | 只有布局改动 | 只有原理图改动 | 无改动 |
+   | --- | --- | --- | --- | --- |
+   | ERC | 原理图语义 | 跳过 | 重跑 | 跳过 |
+   | DRC | PCB 几何 | 重跑 | 跳过 | 跳过 |
+   | 电气复核 | 原理图的值 + PCB 反推的引脚网络 | 重跑 | 重跑 | 跳过 |
+
+   电气复核必须重跑的原因是它的网表两侧拼出来的：器件挪了位置，焊盘落到的走线就可能变了。
+4. **落盘 + 报告**：记录时间、备注、变更、检查计划、各项结论与最终判定，输出 Markdown；阻断时退出码 1。
+
+**改动前预演**（不动工程文件）：
+
+```bash
+node bin/forge.js rehearse <工程.eprj3> --set R1=10k --remove C3
+```
+
+在内存里把改动施加到网表上重跑瞬态，对比改动前后的振荡频率、LED 导通占比、三极管 V_CE 与结论集合，
+给出 `regression / improvement / neutral / unchanged`。实测：把呼吸灯板的 R1 从 47 kΩ 改成 10 kΩ，
+主振荡 0.403 → 0.532 Hz（理论 0.4126 → 0.5377 Hz），结论 neutral；
+拿掉定时电容则立刻报出悬空节点与「不起振」，结论 regression——不用上板就知道这个改动不能做。
+
+---
+
+## 十、3D 渲染
 
 成图用的是**嘉立创官方 3D 模型库**导出的模型，不是自行建模：
 
@@ -308,7 +368,7 @@ blender --background --python video/render-eda3d.py -- --azimuth 90 --elevation 
 
 ---
 
-## 十、演示视频
+## 十一、演示视频
 
 演示视频由**真实界面截图**合成，不含任何伪造数据：
 
@@ -338,20 +398,21 @@ node video/assemble.mjs          # ffmpeg 合成 MP4（缓推镜头 + 淡入淡�
 
 ---
 
-## 十一、目录结构
+## 十二、目录结构
 
 ```
 jlc-forgeflow/
 ├── server.js                 HTTP 装配与路由表
-├── bin/forge.js              CLI 入口（stats / snapshot / pcb / diff / gate / elec）
+├── bin/forge.js              CLI 入口（stats / snapshot / pcb / diff / gate / elec / check / history / rehearse）
 ├── src/
 │   ├── eda.js                CLI 调用封装（统一 JSON 信封）
 │   ├── gate.js               质量门禁（真实 ERC / DRC）
 │   ├── workspace.js          根目录发现 + 工程缓存
 │   ├── live/                 .eprj2 实时提取通道（编辑器脚本 + 适配器）
 │   ├── format/               eprj3 行格式、文档切分、工程装载
-│   ├── semantic/             原理图 / PCB 语义提取、引脚网表、语义比对、摘要、跨源补全
+│   ├── semantic/             原理图 / PCB 语义提取、引脚网表、语义比对、摘要、跨源补全、封装焊盘
 │   ├── electrical/           电路工作点复核：网表装配、MNA 瞬态求解、波形结论提取
+│   ├── iterate/              迭代闭环：快照、版本链落盘、影响面判定、改动前预演、报告
 │   └── render/               原理图 / PCB 的 SVG 渲染
 ├── public/                   可视化界面（含 ?film= 演示模式）
 ├── scripts/                  建板脚本（6 阶段 + 精细布局）、导出脚本与改版工程生成器
@@ -362,6 +423,6 @@ jlc-forgeflow/
 
 ---
 
-## 十二、许可
+## 十三、许可
 
 MIT

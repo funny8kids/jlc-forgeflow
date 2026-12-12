@@ -3,6 +3,10 @@
 import { Circuit, instantiate, transient } from './solver.js';
 
 const SUPPLY_TOL = 1e-3;
+// 板级电路的节点电压不会超过几十伏；超过这个量级只能是节点悬空导致的数值发散
+const UNBOUNDED_V = 50;
+// 稠密高斯消元的规模上限（节点数 + 支路数）。超过就拒绝仿真而不是让它跑几个小时。
+const MAX_DIM = 150;
 
 function crossingTimes(samples, level, dt) {
   const out = [];
@@ -26,6 +30,35 @@ export function analyzeCircuit(netlist, { supplyVoltage = 3.7, ledVf = 1.95, bet
   const circuit = new Circuit();
   instantiate(circuit, netlist, { ledVf, beta });
 
+  // 结论的可信范围：哪些器件进了模型、哪些没有。没有模型的东西不能拿来判缺陷。
+  const devices = netlist.devices ?? [];
+  const coverage = {
+    modeled: [...new Set(devices.filter((d) => d.kind !== 'terminal').map((d) => d.kind))].sort(),
+    unmodeled: devices.filter((d) => d.kind === 'terminal').map((d) => d.designator).sort(),
+  };
+
+  // 求解用稠密高斯消元，每步 O(n³)。规模上去不是慢一点而是慢几个数量级，
+  // 与其让 CI 挂死，不如明确拒绝并告诉人该缩小到哪个粒度。
+  const branchUpper = circuit.elements.filter((e) => e.type === 'V' || e.type === 'NPN' || e.type === 'LED').length;
+  const dim = circuit.nodeCount + branchUpper;
+  if (dim > MAX_DIM) {
+    return {
+      supply: supplyVoltage,
+      duration: 0,
+      dt: 0,
+      coverage,
+      skipped: true,
+      metrics: { oscillators: [], leds: [], transistors: [], capacitors: [] },
+      findings: [
+        {
+          level: 'info',
+          code: 'CIRCUIT_TOO_LARGE',
+          message: `电路规模约 ${dim} 个未知量（${circuit.nodeCount} 个节点 + ${branchUpper} 条支路），超出电气复核上限 ${MAX_DIM}。求解是稠密高斯消元，再大就会超时；请按功能模块拆开复核`,
+        },
+      ],
+    };
+  }
+
   const probes = {};
   for (const [name] of circuit.nodeIndex) probes[name] = name;
 
@@ -42,12 +75,33 @@ export function analyzeCircuit(netlist, { supplyVoltage = 3.7, ledVf = 1.95, bet
   const steady = {};
   for (const [k, a] of Object.entries(run.series)) steady[k] = a.slice(settle);
 
+  // 电压超出物理合理范围 = 该节点没有直流回路。器件被拿掉、焊盘悬空都会走到这里，
+  // 此时求解器给出的数字没有意义，必须标出来而不是当成正常读数报出去。
+  // 只连到未建模器件（连接器 / IC 引脚）的节点物理上有板外通路，判成缺陷是误报，降级成提醒。
+  const terminalNets = new Set();
+  for (const d of netlist.devices ?? []) {
+    if (d.kind !== 'terminal') continue;
+    for (const p of d.pins ?? []) if (p.net) terminalNets.add(p.net);
+  }
+
+  const unbounded = new Set();
+  const unboundedOffboard = new Set();
+  for (const [node, samples] of Object.entries(steady)) {
+    if (node === 'GND') continue;
+    const s = stats(samples);
+    if (Math.max(Math.abs(s.min), Math.abs(s.max)) > UNBOUNDED_V) {
+      (terminalNets.has(node) ? unboundedOffboard : unbounded).add(node);
+    }
+  }
+
   const metrics = { oscillators: [], leds: [], transistors: [], capacitors: [] };
   const findings = [];
+  // 读数不可信的节点：真悬空与只连板外的都算，区别只在结论级别
+  const unreliable = new Set([...unbounded, ...unboundedOffboard]);
 
   // 1) 振荡节点
   for (const [node, samples] of Object.entries(steady)) {
-    if (node === 'GND') continue;
+    if (node === 'GND' || unreliable.has(node)) continue;
     const s = stats(samples);
     if (s.swing < 0.05) continue;
     const level = (s.min + s.max) / 2;
@@ -69,6 +123,7 @@ export function analyzeCircuit(netlist, { supplyVoltage = 3.7, ledVf = 1.95, bet
     const a = steady[nameA];
     const b = steady[nameB];
     if (!a || !b) continue;
+    if (unreliable.has(nameA) || unreliable.has(nameB)) continue;
     const diff = a.map((v, i) => v - b[i]);
     const s = stats(diff);
     // 两个节点都要对上，否则会把所有接 GND 的电容都算成同一个器件
@@ -103,6 +158,20 @@ export function analyzeCircuit(netlist, { supplyVoltage = 3.7, ledVf = 1.95, bet
     if (!anode || !cathode) continue;
     const va = steady[anode];
     const vk = steady[cathode];
+    if (unreliable.has(anode) || unreliable.has(cathode)) {
+      metrics.leds.push({
+        designator: el.name,
+        anode,
+        cathode,
+        vf: el.vf,
+        invalid: true,
+        conducts: null,
+        duty: null,
+        forwardMin: null,
+        forwardMax: null,
+      });
+      continue;
+    }
     const forward = va.map((v, i) => v - vk[i]);
     const conducting = forward.map((v) => (v >= el.vf - 1e-6 ? 1 : 0));
     const ratio = conducting.reduce((a, b) => a + b, 0) / conducting.length;
@@ -128,6 +197,18 @@ export function analyzeCircuit(netlist, { supplyVoltage = 3.7, ledVf = 1.95, bet
     if (!nc || !ne) continue;
     const vc = steady[nc];
     const ve = steady[ne];
+    if (unreliable.has(nc) || unreliable.has(ne)) {
+      metrics.transistors.push({
+        designator: el.name,
+        collector: nc,
+        emitter: ne,
+        invalid: true,
+        vceMin: null,
+        vceMax: null,
+        saturated: null,
+      });
+      continue;
+    }
     const vce = vc.map((v, i) => v - ve[i]);
     const s = stats(vce);
     metrics.transistors.push({
@@ -141,8 +222,37 @@ export function analyzeCircuit(netlist, { supplyVoltage = 3.7, ledVf = 1.95, bet
   }
 
   // ---- 结论 ----
+  if (unbounded.size) {
+    findings.push({
+      level: 'error',
+      code: 'FLOATING_NODE',
+      message: `节点 ${[...unbounded].sort().join('、')} 的电压超出合理范围（>${UNBOUNDED_V} V），说明这些节点没有直流回路——通常是器件被拿掉后留下的悬空网络，仿真读数不可信`,
+      evidence: { nodes: [...unbounded].sort() },
+    });
+  }
+  if (unboundedOffboard.size) {
+    findings.push({
+      level: 'info',
+      code: 'UNMODELED_PATH',
+      message: `节点 ${[...unboundedOffboard].sort().join('、')} 只连到未建模的器件（连接器 / IC 引脚），板外通路不在仿真里，读数不可信但不代表缺陷`,
+      evidence: { nodes: [...unboundedOffboard].sort() },
+    });
+  }
+
+  // 「没有振荡」只有在电路里确实存在以振荡为职责的器件时才是缺陷。
+  // MCU、晶振、振荡器这些器件没有模型，数字板上没有节点摆动属于正常，不能据此判错。
+  const hasOscillatorDevice = (netlist.devices ?? []).some((d) => d.kind === 'ne555');
+
   if (!metrics.oscillators.length) {
-    findings.push({ level: 'error', code: 'NO_OSCILLATION', message: '电路里没有任何节点周期性摆动，定时电路没有起振' });
+    findings.push(
+      hasOscillatorDevice
+        ? { level: 'error', code: 'NO_OSCILLATION', message: '电路里有定时器件（NE555）却没有任何节点周期性摆动，定时电路没有起振' }
+        : {
+            level: 'info',
+            code: 'NO_OSCILLATION_UNMODELED',
+            message: '电路里没有被建模的定时器件（NE555），没有节点摆动属于正常；未建模器件（MCU / 晶振 / 振荡器）内部的振荡不在仿真范围内',
+          },
+    );
   } else {
     const main = metrics.oscillators.sort((a, b) => b.swing - a.swing)[0];
     findings.push({
@@ -166,6 +276,7 @@ export function analyzeCircuit(netlist, { supplyVoltage = 3.7, ledVf = 1.95, bet
   }
 
   for (const led of metrics.leds) {
+    if (led.invalid) continue;
     if (!led.conducts) {
       findings.push({
         level: 'error',
@@ -184,6 +295,7 @@ export function analyzeCircuit(netlist, { supplyVoltage = 3.7, ledVf = 1.95, bet
   }
 
   for (const t of metrics.transistors) {
+    if (t.invalid) continue;
     if (t.saturated) {
       findings.push({
         level: 'error',
@@ -198,6 +310,7 @@ export function analyzeCircuit(netlist, { supplyVoltage = 3.7, ledVf = 1.95, bet
     supply: supplyVoltage,
     duration: total,
     dt: run.dt,
+    coverage,
     metrics,
     findings,
   };

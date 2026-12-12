@@ -1,0 +1,97 @@
+{
+  "_comment": "Flipper One Debug Probe 重建板的外壳输入参数。单位 mm，原点在本板左下角，x 向右、y 向上。原板尺寸与孔位未公开，以下为我们的设计取值；板子定稿后只需改这个文件，外壳脚本不用动。",
+
+  "board": {
+    "_comment": "板框。46 x 30 是按器件数量估的，原板尺寸未公开。",
+    "width": 46.0,
+    "height": 30.0,
+    "thickness": 1.6,
+    "cornerRadius": 3.0
+  },
+
+  "mountingHoles": {
+    "_comment": "四角 M2.5 安装孔，孔径 2.7",
+    "diameter": 2.7,
+    "inset": 3.0,
+    "positions": [
+      { "x": 3.0, "y": 3.0 },
+      { "x": 43.0, "y": 3.0 },
+      { "x": 3.0, "y": 27.0 },
+      { "x": 43.0, "y": 27.0 }
+    ]
+  },
+
+  "components": {
+    "_comment": "需要在外壳上开孔的器件。side 表示开在侧壁，top 表示开在顶板。",
+    "usbC": {
+      "ref": "J1",
+      "side": "right",
+      "centerX": 46.0,
+      "centerY": 15.0,
+      "width": 9.0,
+      "depth": 7.5,
+      "height": 3.2
+    },
+    "debugPort": {
+      "ref": "J2",
+      "side": "left",
+      "centerX": 0.0,
+      "centerY": 15.0,
+      "length": 13.0,
+      "depth": 6.0,
+      "height": 6.0
+    },
+    "fivePin": {
+      "ref": "J3",
+      "side": "top",
+      "centerX": 10.5,
+      "centerY": 15.0,
+      "width": 4.0,
+      "length": 9.0,
+      "height": 4.0
+    },
+    "cpuResetButton": {
+      "ref": "SW1",
+      "side": "top",
+      "centerX": 34.0,
+      "centerY": 15.0,
+      "diameter": 3.6,
+      "height": 3.0
+    },
+    "mcuResetBootButton": {
+      "_comment": "双刀开关拆成两颗侧按键 SW2/SW3 并排，开口按两颗合并后的宽度给",
+      "ref": "SW2+SW3",
+      "side": "back",
+      "centerX": 34.0,
+      "centerY": 30.0,
+      "width": 8.0,
+      "height": 3.0
+    },
+    "leds": [
+      { "ref": "D1", "label": "MCU IO41", "x": 18.0, "y": 24.5 },
+      { "ref": "D2", "label": "MCU IO40", "x": 22.0, "y": 24.5 },
+      { "ref": "D3", "label": "MCU TX", "x": 26.0, "y": 24.5 },
+      { "ref": "D4", "label": "MCU RX", "x": 30.0, "y": 24.5 },
+      { "ref": "D10", "label": "PROBE IO20", "x": 38.0, "y": 24.5 },
+      { "ref": "D5", "label": "CPU 0D2", "x": 18.0, "y": 5.5 },
+      { "ref": "D6", "label": "CPU 0D3", "x": 22.0, "y": 5.5 },
+      { "ref": "D7", "label": "CPU TX", "x": 26.0, "y": 5.5 },
+      { "ref": "D8", "label": "CPU RX", "x": 30.0, "y": 5.5 },
+      { "ref": "D9", "label": "MCU PWR", "x": 38.0, "y": 5.5 }
+    ],
+    "ledDiameter": 3.0
+  },
+
+  "enclosure": {
+    "_comment": "外壳参数。clearance 是板子到内壁的间隙；tallestComponent 决定内腔高度。",
+    "wall": 2.0,
+    "clearance": 0.5,
+    "bottomThickness": 1.5,
+    "topThickness": 1.5,
+    "standoff": 1.0,
+    "tallestComponent": 6.5,
+    "screwDiameter": 2.7,
+    "screwHeadDiameter": 5.0,
+    "screwHeadDepth": 1.0
+  }
+}

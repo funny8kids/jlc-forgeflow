@@ -10,7 +10,8 @@ const MIL = 0.0254;
 // 器件值解析：47kΩ / 22uF / 100nF / 1MΩ / 4.7kΩ / 100Ω
 const UNIT = { '': 1, k: 1e3, K: 1e3, M: 1e6, m: 1e-3, u: 1e-6, U: 1e-6, n: 1e-9, N: 1e-9, p: 1e-12, P: 1e-12 };
 
-export function parseValue(text) {
+// assume：值后面没写单位时按这个类型解释（预演时用户会直接写 10k / 22u）
+export function parseValue(text, assume = null) {
   if (text === null || text === undefined) return null;
   const s = String(text).trim();
   const m = s.match(/^([0-9]*\.?[0-9]+)\s*([kKmMuUnNpP]?)\s*(Ω|ohm|R|F)?$/i);
@@ -20,6 +21,7 @@ export function parseValue(text) {
   const kind = (m[3] ?? '').toUpperCase();
   if (kind === 'F') return { kind: 'capacitance', value: mantissa * unit };
   if (kind === 'Ω' || kind === 'OHM' || kind === 'R') return { kind: 'resistance', value: mantissa * unit };
+  if (!kind && assume) return { kind: assume, value: mantissa * unit };
   return null;
 }
 
