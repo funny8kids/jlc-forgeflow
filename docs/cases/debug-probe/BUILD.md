@@ -11,7 +11,8 @@
 | PCB 导入 | 50 个器件导入，位号已改回设计位号（曾因多页合并被重编为 C34/R55/U10 一类） |
 | 布局 | 按 `board.json` 的 mm 坐标摆放（连接器、按键、LED 与外壳开口同源） |
 | 层数 | 4 层（Top / Bottom / Inner1 / Inner2）——RP2350 要求 USB 差分对下方完整地，双层板做不到 |
-| 布线 | 自动布线完成，691 段线 / 85 个过孔 |
+| 板框 | 52 × 34 mm（46 × 30 装不下，自动布线收不了尾） |
+| 布线 | 自动布线 1210 段线 / 100 个过孔 |
 | 导出 | 原理图 PNG（300 dpi）、网表 JSON、BOM xlsx、坐标文件、Gerber、PCB PDF、3D STEP |
 
 导出物在 `exports/`（Gerber/PDF/STEP 因体积未入库，用 `scripts/export-probe.js` 重新导出）。
@@ -20,12 +21,12 @@
 
 | 项 | 现状 |
 | --- | --- |
-| 飞线 | 14 根未连通：QSPI_SS/SD0/SD2/SD3、BOOT_BTN、USB_DP_CHIP/USB_DM_CHIP、PROBE_IO20、3V3、3V3_MCU_PWR、GND 等 |
-| DRC | 128 条：102 条轨道-焊盘间距 4.4–5.4 mil（规则要求 6 mil），25 条 Common，1 条 Import Changes |
-| 规则 | 已切换为多层板预设，但自动布线按 5 mil 出线，需人工重布或把间距规则降到 5 mil 后重新出线 |
+| 飞线 | 19 根未连通，集中在 QSPI 总线（SS/SD0/SD1/SD2/SD3）、BOOT_BTN、GND 等 |
+| DRC | 132 条：96 条轨道-焊盘/焊盘-焊盘间距低于 6 mil，36 条 Common |
+| 规则 | 已切到多层板预设并保存失败（saveRuleConfiguration 返回 false），自动布线按 5 mil 出线，需人工重布 |
 
 原因：46 × 30 mm 板框里塞了 QFN-60 + TFBGA-24 + 两个 1.27 mm 连接器 + 10 组 LED（已放大到 52 × 34），
-自动布线在完成/极速两种模式下都停在最后十几根。这是布局密度问题，不是数据错误。
+自动布线在完成/极速两种模式下都停在最后十几根；QSPI 五根线在 U1 底排与 U3 左列之间要跨越一整个器件区，属于必须人工布的走线。
 
 ## 复现流程（全部脚本在 `scripts/`）
 
