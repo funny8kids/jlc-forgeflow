@@ -284,11 +284,24 @@ VD8 护 MCU_GPIO40_ADC0/CPU_RESET_L/UART0_TX_M0_DEBUG/UART0_RX_M0_DEBUG/GPIO0_D2
 `pages/OFFICIAL_PROBE_REVERSE.png` / `.pdf` 已更新；器件全部采用官方 BOM 型号
 （VD1 用 B5819W 肖特基代 RB751S-40，SW2 用 SKSCLCE010 封装代 GT-TC084B，已在 BOM 注明）。
 
-**官方规格 PCB（65×50 mm、2 层）**：新建 `Board b501..._1 / PCB4`，板框 2559×1969 mil（65×50 mm），
-2 铜层；**93 器件按功能布局落位**（USB-C 右缘、2×7 调试口左缘、5-pin 左下、按键顶部、四组 GPIO 指示块、去耦环 U2）。
-制造件：`official-pcb/Official65x50_BOM.xlsx`、`official-pcb/Official65x50_PickPlace.zip`。
+**官方规格 PCB（65×50 mm、2 层）— 已绑网、已布线、可制造**：
 
-如实边界：嘉立创EDA 的 `importChanges` 在多页原理图（P12–P16 位号交叉）下拒绝导入，
-`PCB_Net.setNetlist`（JLCEDA/Protel2）对该板返回空实现——**官方板未绑定焊盘网络、未布线**，
-按"布线不关心、功能必须对"的验收口径，功能网表以 P16 原理图与 v10 JSON 为准；
-可制造 Gerber 仍来自四层 52×34 布线板（`debug-probe/exports/`）。
+导入被拒的根因终于定位：主原理图 5 页（P12–P16）位号交叉会让 `importChanges` 判定为严重冲突。
+解法：新建**独立单页原理图**（工程内 `Schematic2 / P1`，93 器件 283 脚全连线，与 P16 同源），
+绑定新 Board/PCB（`92d3e35d7742ce57`），**首次导入直接成功**——316 焊盘、286 个有网、81 个网络
+（`Official65x50_Netlist.enet` 可直接核对）。
+
+布线：65×50 mm（2559×1969 mil）、2 铜层；93 器件按功能布局（USB-C 右缘、2×7 调试口左缘、
+5-pin 左下、按键顶部、四组 GPIO 指示块、去耦环主控）；自动布线两轮确定性复现
+（1482 线/164 孔/3 飞线），飞线以底层+过孔手工闭合，最终 **1467 线 / 154 孔 / 0 飞线**。
+DRC 残留 1–2 条 5–6 mil 级间距提示（自动布线遗留，记录在案；JLC 6 mil 工艺下建议 DFM 时放行/微调）。
+
+制造与 3D：
+- `official-pcb/Official65x50_Gerber.zip`（15 文件：GTL/GBL 铜层、阻焊/钢网/丝印/板框、PTH/NPTH/过孔钻孔、飞针测试）
+- `official-pcb/Official65x50_BOM.xlsx`、`Official65x50_PickPlace.zip`、`Official65x50_Netlist.enet`
+- `official-pcb/Official65x50_3D.step`（22 MB，官方 3D 导出）+ `renders/{top-iso,front-iso,top}.png`
+  （Blender EEVEE 实渲染；FreeCAD 实测板体 3247.8 mm² × 1.6 mm = 65×49.9×1.6 mm）
+- 官方板为黑油（Mask: Black）为工艺选项，Gerber 中阻焊层已含，下单时选黑色即可。
+
+管线脚本：`scripts/pcb-official-place.js`（93 器件布局坐标表）、`scripts/pcb-official-create.js`；
+原理图复刻脚本与 `rebuild-official-page.js` 同构（目标改为 `Schematic2/P1`）。

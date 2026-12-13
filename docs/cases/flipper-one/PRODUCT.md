@@ -32,8 +32,8 @@
 补零脚号解析恢复了 R1/R2/R3/R4/C1/C2/VD1（RB751S-40 BOOTSEL 二极管），
 VBUS_5V0/VCC_3V3/DVDD_1V1/GND_COVER/BOOTSEL 全部实名，详见 `MAIN_BOARD_REVERSE.md` 第十一节。
 
-官方规格 PCB：`official-pcb/` 提供 65×50 mm / 2 层的官方版图（93 器件功能布局），
-附官方 BOM 与坐标文件（Pick&Place）。
+官方规格 PCB（65×50 mm / 2 层 / 93 器件）：**已绑网（286 焊盘 / 81 网）、已布线（1467 线 / 154 孔 / 0 飞线）**，
+`official-pcb/` 提供 Gerber、BOM、Pick&Place、网表与 3D STEP + 三视角实渲染。
 
 ## 三、主板公开页（官方电路 1:1 落地）
 
