@@ -9,7 +9,7 @@
 | 整机外壳（官方 B.1 模型） | 完成：STEP 解析 + 三张真实渲染 | `enclosure/ENCLOSURE.md` |
 | Debug Probe 电气（原理图 + PCB） | 原理图 50 器件全连通；PCB 四层 1237 线/134 孔，全连通（剩 6 个零长贴合点）；Gerber/BOM/坐标/网表/PNG 已导出 | `../debug-probe/BUILD.md` |
 | Debug Probe 外壳 | 自建参数化外壳（按 50 器件布局更新后壁开口 8×3 mm） | `../debug-probe/enclosure/` |
-| 整机电气（原理图 / PCB） | 官方未公开：已完成架构逆向 + 3 页官方公开子电路 1:1 抄录 | `MAIN_BOARD_REVERSE.md` |
+| 整机电气（原理图 / PCB） | 官方未公开：架构逆向完成；**GPIO / M.2 / SIM 三页已在嘉立创EDA按官方电路落地（成品图 pages/）** | `MAIN_BOARD_REVERSE.md` |
 
 ## 电气文件的获取方式
 
