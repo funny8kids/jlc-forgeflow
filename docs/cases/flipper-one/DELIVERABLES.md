@@ -10,11 +10,16 @@
 ## 2. Debug Probe 完整板（官方公开项目）
 | 交付 | 位置 |
 | --- | --- |
+| **官方版整页反推重建**：86 器件 / 80 网 / 225 脚全布通（按官方 PDF 矢量网表） | `pages/OFFICIAL_PROBE_REVERSE.png` / `.pdf` |
 | 原理图 50 器件 / 174 网络 / 全连通（DVDD 已按官方 PDF 修正），PNG 成品 | `docs/cases/flipper-one/pages/DEBUG_PROBE_FIXED.png` |
 | PCB 四层 52×34，1237 线 / 134 孔，全连通 | 工程 `Board1 / PCB1` |
 | Gerber / BOM / 坐标 / 网表 | `docs/cases/debug-probe/exports/`（已按 DVDD 修正后的新工程重出：1172 线/130 孔） |
 | 参数化外壳 57×39×13.1 + 渲染 | `docs/cases/debug-probe/enclosure/` |
 | 官方发布参数对照（97 器件 / 65×50 / 2 层 / 官方 BOM） | `docs/cases/flipper-one/OFFICIAL_DEBUG_PROBE.md` |
+
+反推管线：`reverse/extract_official_netlist_v8.py`（颜色语义 + 行级定向标签命名 + GND 符号并网）、
+网表 `reverse/official-netlist-v8.json`、重建脚本 `scripts/rebuild-official-page.js`；细节与 PDF 边界见
+`MAIN_BOARD_REVERSE.md` 第十节。
 
 ## 3. 主板（14 层）逆向与落地
 | 交付 | 位置 |
