@@ -93,3 +93,9 @@ blender --background --python render_official_enclosure.py -- "<绝对路径>/ou
 如实说明：与官方产品图相比，**橙色饰圈、按键组、屏幕 UI 与 FLIPPER 丝印无法出现在渲染里**——
 这些属于 Graphics 印刷层与独立按键件（官方只给了 AI/PDF 印刷图稿，STEP 里没有对应实体），
 我们不会用臆造的几何去冒充。
+
+## 官方口径（2026-12-13 引证）
+
+Mechanics 文档 about 页原文：「The 3D model consists of three parts: Body / Back Plate / Antenna Rail」，
+并注明全部表面与尺寸与真机一致、许可证 CERN-OHL-P-2.0 允许据此制造与销售。
+按键、饰圈、屏幕界面不在公开的三件之内。

@@ -13,7 +13,7 @@
 | ![close](enclosure/renders-product/front-close.png) |
 | ![back](enclosure/renders-product/back-iso.png) |
 
-橙色饰圈、按键排、屏幕 UI、FLIPPER 丝印：官方只发布印刷图稿（AI/PDF），STEP 中无对应实体，**未渲染、未臆造**。
+橙色饰圈、按键排、屏幕 UI、FLIPPER 丝印：官方 Mechanics 文档原文明确「The 3D model consists of three parts」——只有 Body / Back Plate / Antenna Rail 三件公开，按键件不在公开范围；STEP 中亦无对应实体，**未渲染、未臆造**。
 
 ## 二、Debug Probe（官方公开板）
 
