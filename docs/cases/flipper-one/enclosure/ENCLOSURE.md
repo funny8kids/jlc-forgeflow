@@ -84,3 +84,12 @@ blender --background --python render_official_enclosure.py -- "<绝对路径>/ou
 - 模型、图稿与设计归 Flipper Devices 所有，按 CERN-OHL-P v2 授权。
 - 本目录的渲染图、零件表与脚本是我们自己做的衍生工作，如需再分发请保留上述归属声明。
 - Debug Probe 的外壳**不在**这个仓库里（官方未公开），仍是 `docs/cases/debug-probe/enclosure/` 下按 `board.json` 参数化自建的版本。
+
+## 产品级渲染（2026-12-13）
+
+按官方 B.1 STEP 重新出三张产品视角渲染（深色机身、背面橙色天线导轨）：
+`renders-product/front-iso.png`、`front-close.png`、`back-iso.png`。
+
+如实说明：与官方产品图相比，**橙色饰圈、按键组、屏幕 UI 与 FLIPPER 丝印无法出现在渲染里**——
+这些属于 Graphics 印刷层与独立按键件（官方只给了 AI/PDF 印刷图稿，STEP 里没有对应实体），
+我们不会用臆造的几何去冒充。
