@@ -100,3 +100,11 @@ PCB 网络绑定损坏无法在原板上修复。用「健康原理图页 P12 + 
 - P15 GPIO 扩展口（官方 Sheet 4 复刻）
 - PCB 绑定 P12 网络，1172 线 / 130 孔，Gerber 已出（2 层，与官方层数一致）
 - 四页合订 PDF 与逐页 PNG 在 `docs/cases/flipper-one/pages/`
+
+## 3D 模型与渲染
+
+- 从修正后的 PCB 导出 3D STEP（19 MB，`_reference/DebugProbe_3D.step`），FreeCAD 粗网格转 STL，
+  Blender Cycles 渲染两面：`renders/pcb3d-top.png`、`renders/pcb3d-bottom.png`
+- 实测包围盒 **52.6 × 34.0 × 6.2 mm**，与 52×34 板框一致；渲染中可辨认 2×7 排针、RP2350 QFN、
+  USB-C、晶振、侧按键与 LED 阵列
+- 脚本：`renders/step2stl.py`、`renders/render_pcb3d.py`
