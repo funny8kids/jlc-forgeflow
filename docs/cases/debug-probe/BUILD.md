@@ -68,3 +68,12 @@ lceda-pro invoke --session <sessionId> --code-file scripts/build-debug-probe.js
 **Gerber 已撤下**：旧 Gerber 由未修正的 PCB 导出（DVDD 直连 3V3），为避免流出错误制版文件已删除；
 修正后的电气成品以原理图 P11 + 页 PNG/PDF 为准（`docs/cases/flipper-one/pages/DEBUG_PROBE_FIXED.png`）。
 PCB 需在重导入修正后的网络后重新出 Gerber。
+
+## 2026-12-13 收尾状态（如实）
+
+- 原理图 P11（DVDD=VREG_FB 修正版）已保存并导出：[DEBUG_PROBE_FIXED.png] / [SCHEMATIC_PACK.pdf]。
+- PCB 侧：多次「清空器件→重导入」后，编辑器不再把网络绑定回 PCB（`autoRouting` 返回 `totalNetsCount: 0`，
+  布线日志 `MazeSearchAlgo.get_instance returned null / no usable start door`）。重启、恢复规则、二次导入均无效，
+  属编辑器侧工程状态损坏。**修正网络的 Gerber 需在新建工程里重建后导出**，旧错误 Gerber 已删除。
+- 主板的 P8–P10（GPIO/M.2/SIM）页在 PCB 重导入前已从该工程移除，防止污染探针板；其成品 PNG/PDF 已入库，
+  重建脚本（`scripts/main-*.js`）可随时重建。
