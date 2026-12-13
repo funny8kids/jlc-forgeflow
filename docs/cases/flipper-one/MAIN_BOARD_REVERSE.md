@@ -117,3 +117,20 @@
 ### 工程信息
 - 原理图项目：**Flipper FZCO / Dual Silicon Oasis / Dubai, Building A1**
 - 图纸 A3，共 32 页；这 3 页为公开页，其余 29 页（SoC/电源/无线/显示等）未公开。
+
+### GPIO 口页逐件抄录（截图 `official-sch-gpio.png`，放大可读）
+
+- **X10**：38 脚 GPIO 扩展座（官方件 GPIO_13BP，14405…）。左侧信号（自上而下）：
+  `GPIO_13B_D3B`×2（经 R1466/R1609 与 TVS 到 `USB2_D±`）、`GND`、`VCC4V0_GPIO`、
+  `GPIO4_A1…A5`、`GPIO4_B0…B4`、`GPIO_13B_ADC1`（经 R 到 `CPU_GPIO13_ADC1`）、`GND`、`VCC13V2_GPIO`
+- **GPIO 串阻**：GPIO4_A1…A5、B0…B4 各串 10 Ω（R147 等），网络在座侧与芯片侧分别命名
+  （座侧 `GPIO4_Ax`，芯片侧 `GPIO4_Ax_D`）
+- **U18**：TPS62913DRGR，`VCC4V8_GPIO` 输入，`GPIO_3V3_EN` 使能，输出 **GPIO_3V3_FILT**；
+  FB 由 R391 1k/50k 与 R385 22k、R338 100Ω 构成；R382/R383(100k)/R384(3.0Ω) 设限流/滤波
+- **U26**：TPS62A43DRLR，`VCCB4V8_SYS` 输入，`GPIO_3V0_EN` 使能，1.5 µH 输出 **GPIO_3V0_FILT**；
+  输出电容 C324 1.5nF/63V + C333/C332/C334/C335 10 µF/6.3V；反馈 R412 22k / R411 10k
+- **ESD**：U101–U104 四颗 ECLAMP2424P，按键式把 GPIO4 各组与 USB D± 钳位到 GND
+- **USB TVS**：X10 下侧两只 6 脚阵列（VTVS），保护 `USB2_D+`/`USB2_D-`
+
+> 落地替代（库里没有原型号时）：TPS62913DRGR→TPS62913RPUR；TPS62A43DRLR→TPS62A01DRLR 配分压；
+> ECLAMP2424P→ECLAMP2410P 或 TPD4E05U06；X10→CON_2X19PIN_2D54。
