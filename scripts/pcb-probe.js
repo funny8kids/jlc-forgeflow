@@ -1,14 +1,14 @@
 // Debug Probe 重建板的 PCB：画板框 → 导入原理图变更 → 自动布局 → 自动布线 → DRC → 保存。
 // 用法：node scripts/pcb-probe.js <sessionId>
 //
-// 板框取自 docs/cases/debug-probe/board.json（46 x 30 mm），换算成 mil。
+// 板框取自 docs/cases/debug-probe/board.json（52 x 34 mm），换算成 mil。
 // PCB 单位是 1 mil，y 轴向下，所以多边形的 y 取负。
 
 const out = { steps: [] };
 
 const MM = 39.3700787;
-const W = Math.round(46 * MM); // 1811 mil
-const H = Math.round(30 * MM); // 1181 mil
+const W = Math.round(52 * MM); // 2047 mil
+const H = Math.round(34 * MM); // 1339 mil
 
 const sleep = (ms) =>
   new Promise((resolve) => {

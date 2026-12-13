@@ -3,7 +3,7 @@
 // 用法：node scripts/place-probe.js <sessionId>  （通过 lceda-pro invoke --code-file 执行）
 
 const MM = 39.3700787;
-const BOARD_H_MM = 30.0;
+const BOARD_H_MM = 34.0;
 const mm2mil = (mm) => mm / 0.0254;
 const yMm2mil = (mm) => (mm - BOARD_H_MM) / 0.0254;
 
