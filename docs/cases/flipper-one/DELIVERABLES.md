@@ -10,9 +10,9 @@
 ## 2. Debug Probe 完整板（官方公开项目）
 | 交付 | 位置 |
 | --- | --- |
-| 原理图 50 器件 / 174 网络 / 全连通，PNG 成品 | `docs/cases/debug-probe/exports/DebugProbe_SCH.png` |
+| 原理图 50 器件 / 174 网络 / 全连通（DVDD 已按官方 PDF 修正），PNG 成品 | `docs/cases/flipper-one/pages/DEBUG_PROBE_FIXED.png` |
 | PCB 四层 52×34，1237 线 / 134 孔，全连通 | 工程 `Board1 / PCB1` |
-| Gerber / BOM / 坐标 / 网表 | `docs/cases/debug-probe/exports/` |
+| BOM / 坐标 / 网表 | `docs/cases/debug-probe/exports/`（Gerber 已撤下：旧版 DVDD 接错，见 BUILD.md 修正记录） |
 | 参数化外壳 57×39×13.1 + 渲染 | `docs/cases/debug-probe/enclosure/` |
 | 官方发布参数对照（97 器件 / 65×50 / 2 层 / 官方 BOM） | `docs/cases/flipper-one/OFFICIAL_DEBUG_PROBE.md` |
 

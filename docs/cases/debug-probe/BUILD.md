@@ -51,3 +51,20 @@ lceda-pro invoke --session <sessionId> --code-file scripts/build-debug-probe.js
 | SW2 出现 BOOT_BTN | SW2/SW3 线桩端点 (860,430) 重合，标签互相覆盖 | 线桩缩短到 10、标签朝外、SW3 拉开 |
 | 布线引擎拒绝启动 | 清线/改层后画布未就绪 | 重启编辑器或等 20 s 再发起，最多重试 4 次 |
 | 规则名 `copperThickness1oz` | 是规则组名，不是铜厚问题 | 实际是 Safe Spacing 间距规则 |
+
+## 官方 PDF 揭示的电气错误与修正（2026-12-13）
+
+从 Altium Web Viewer 下载到官方原理图 PDF（`_reference/official-sch.pdf`）后，用其文本层核对网络名，
+发现重建板一处**会烧芯片的错误**：
+
+| 项 | 重建板（旧） | 官方 | 修正 |
+| --- | --- | --- | --- |
+| RP2350 DVDD（6/23/39 脚） | 接 3V3 | 接 `DVDD_1V1`（片内稳压 1.1V，即 VREG_FB 节点） | 已改为 `VREG_FB`，原理图 P11 重建（174 线 174 标签） |
+
+官方网络表还确认：`CPU_RESET_L` / `MCU_RESET_L` / `BOOTSEL` / `MCU_SWD_SWCLK/SWDIO` /
+`UART0_TX_M0_DEBUG` / `QSPI_*` / `USB_D_P/N` / `VREG_*` / `DVDD_1V1` / `VCC_3V3` / `VBUS_5V0` / `GND_COVER`，
+与重建板的对应关系逐项吻合（命名差异见上）。
+
+**Gerber 已撤下**：旧 Gerber 由未修正的 PCB 导出（DVDD 直连 3V3），为避免流出错误制版文件已删除；
+修正后的电气成品以原理图 P11 + 页 PNG/PDF 为准（`docs/cases/flipper-one/pages/DEBUG_PROBE_FIXED.png`）。
+PCB 需在重导入修正后的网络后重新出 Gerber。

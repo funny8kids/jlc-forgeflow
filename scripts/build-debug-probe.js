@@ -116,8 +116,8 @@ const NETS = [
   ['R11', '1', 'CC1'], ['R11', '2', 'GND'],
   ['R12', '1', 'CC2'], ['R12', '2', 'GND'],
 
-  // 主控电源：IOVDD 六脚、DVDD 三脚都要接
-  ['U1', 'IOVDD', '3V3'], ['U1', 'DVDD', '3V3'], ['U1', 'QSPI_IOVDD', '3V3'],
+  // 主控电源：DVDD 是片内稳压的 1.1V 内核电源（官方网络名 DVDD_1V1），不是 3V3
+  ['U1', 'IOVDD', '3V3'], ['U1', 'DVDD', 'VREG_FB'], ['U1', 'QSPI_IOVDD', '3V3'],
   ['U1', 'ADC_AVDD', '3V3'], ['U1', 'USB_OTP_VDD', '3V3'], ['U1', 'GND', 'GND'],
   ['U1', 'VREG_VIN', '3V3'], ['U1', 'VREG_AVDD', 'VREG_AVDD'],
   ['U1', 'VREG_LX', 'VREG_LX'], ['U1', 'VREG_FB', 'VREG_FB'], ['U1', 'VREG_PGND', 'GND'],
