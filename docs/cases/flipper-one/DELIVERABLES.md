@@ -37,4 +37,4 @@
 
 ## 6. 边界（不粉饰）
 - 主板 32 页原理图官方只公开 3 页；RK3576/PMIC/DDR 核心页无公开资料，未编造。
-- Debug Probe 官方源文件（SRC 包）未能下载（Altium 个人查看器下载需注册登录），板子为按官方 BOM/文档的重建版。
+- Debug Probe 官方源文件（SRC 整包）未能下载；但**官方原理图 PDF 已通过 Web Viewer 下载**（`_reference/official-sch.pdf`，矢量、可检索），重建板与其网络逐项对应。

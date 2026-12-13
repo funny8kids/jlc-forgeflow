@@ -62,3 +62,15 @@
 
 - 源文件（SRC 包 710KB SCH + 8.5MB PCB）待下载：门户 Files → SRC → 下载
 - 拿到后按官方 BOM/网表在嘉立创EDA重建，替换当前近似版本
+
+## 官方原理图 PDF（已获取）
+
+通过 Altium Web Viewer（flipper.365.altium.com 工程页 → Downloads → Derived Files → PDF Schematic）
+下载到官方原理图打印 PDF（`_reference/official-sch.pdf`，596 KB，单页矢量）。
+
+- PDF 文本层可直接检索，已提取 11.3K 字符（`_reference/official-sch.txt`）：
+  含 `AP2210K-3.3TRG1`、`W25Q128`、`ABM8-272-T3`、`BOOTSEL`、`DEBUG`（14 脚口，出现 23 次）、
+  `GPIO0_D2/GPIO0_D3`、`MCU_RESET`、`CPU_RESET` ——与本仓库重建板的网络一一对应。
+- Project Source Files（整包源文件）在该会话下不可下载（个人查看器按注册账号限制）；
+  Derived Files 中 PDF 可下，Gerber/STEP/BOM 下载在本次会话中未成功。
+- 按「不把官方设计文件入库」的约定，PDF 存于 `_reference/`，仅文档引用其出处。
