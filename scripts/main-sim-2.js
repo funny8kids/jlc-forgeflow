@@ -1,7 +1,7 @@
 // SIM/eSIM 页连线（按官方 Sheet 23 的连接关系）。
 const out = { wires: 0, labels: 0, unresolved: {}, errors: [] };
 const info = await eda.dmt_Project.getCurrentProjectInfo();
-const mine = info.data[0];
+const mine = info.data.find((b) => b.schematic) || info.data[0];
 const pages = mine.schematic.page || [];
 const pg = pages[pages.length - 1];
 const ctx = { projectId: info.uuid, schematicName: mine.schematic.name, pageName: pg.name };

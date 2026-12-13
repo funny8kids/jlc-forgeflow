@@ -1,11 +1,11 @@
 // 主板 M.2 Key B 页（官方 Sheet 18 复刻）：建页 + 摆件 + dump 引脚。
 const out = { steps: [] };
 const info = await eda.dmt_Project.getCurrentProjectInfo();
-const schUuid = info.data[0].schematic.uuid;
+const schUuid = (info.data.find((b) => b.schematic) || info.data[0]).schematic.uuid;
 const pageUuid = await eda.dmt_Schematic.createSchematicPage(schUuid);
 await eda.dmt_Project.waitForReady();
 const info2 = await eda.dmt_Project.getCurrentProjectInfo();
-const mine = info2.data[0];
+const mine = info2.data.find((b) => b.schematic) || info2.data[0];
 const pages = mine.schematic.page || [];
 const pg = pages.find((p) => p.uuid === pageUuid) || pages[pages.length - 1];
 const ctx = { projectId: info2.uuid, schematicName: mine.schematic.name, pageName: pg.name };

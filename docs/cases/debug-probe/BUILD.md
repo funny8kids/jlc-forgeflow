@@ -90,3 +90,13 @@ PCB 网络绑定损坏无法在原板上修复。用「健康原理图页 P12 + 
 
 错误 Gerber（DVDD 接 3V3）已被这一版替换。主板的 GPIO/M.2/SIM 三页此前已从该工程移出（防污染），
 成品图与 PDF 在 `docs/cases/flipper-one/pages/`，脚本 `scripts/main-*.js` 可随时重建。
+
+## 最终工程结构（2026-12-13）
+
+嘉立创EDA 工程 `f7126b92…`（板 `b501f57de4cca05c`）：
+- P12 Debug Probe 原理图（DVDD=VREG_FB 修正版）
+- P13 SIM/eSIM（官方 Sheet 23 复刻）
+- P14 M.2 Key B（官方 Sheet 18 复刻）
+- P15 GPIO 扩展口（官方 Sheet 4 复刻）
+- PCB 绑定 P12 网络，1172 线 / 130 孔，Gerber 已出（2 层，与官方层数一致）
+- 四页合订 PDF 与逐页 PNG 在 `docs/cases/flipper-one/pages/`

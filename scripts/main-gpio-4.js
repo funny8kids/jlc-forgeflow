@@ -1,7 +1,7 @@
 // GPIO 页连线：官方文档 20 脚信号表 + eFUSE/buck/ESD。
 const out = { wires: 0, labels: 0, unresolved: {}, errors: [] };
 const info = await eda.dmt_Project.getCurrentProjectInfo();
-const mine = info.data[0];
+const mine = info.data.find((b) => b.schematic) || info.data[0];
 const pages = mine.schematic.page || [];
 const pg = pages[pages.length - 1];
 const ctx = { projectId: info.uuid, schematicName: mine.schematic.name, pageName: pg.name };
