@@ -10,7 +10,8 @@
 ## 2. Debug Probe 完整板（官方公开项目）
 | 交付 | 位置 |
 | --- | --- |
-| **官方版整页反推重建**：86 器件 / 80 网 / 225 脚全布通（按官方 PDF 矢量网表） | `pages/OFFICIAL_PROBE_REVERSE.png` / `.pdf` |
+| **官方版整页反推重建**：93 器件 / 81 网 / 283 脚全布通，电源轨实名（VBUS_5V0/VCC_3V3/DVDD_1V1/GND_COVER/BOOTSEL） | `pages/OFFICIAL_PROBE_REVERSE.png` / `.pdf` |
+| **官方规格 PCB**：65×50 mm / 2 层 / 93 器件功能布局 + 官方 BOM / Pick&Place（未绑网未布线，见文档边界） | `official-pcb/` |
 | 原理图 50 器件 / 174 网络 / 全连通（DVDD 已按官方 PDF 修正），PNG 成品 | `docs/cases/flipper-one/pages/DEBUG_PROBE_FIXED.png` |
 | PCB 四层 52×34，1237 线 / 134 孔，全连通 | 工程 `Board1 / PCB1` |
 | Gerber / BOM / 坐标 / 网表 | `docs/cases/debug-probe/exports/`（已按 DVDD 修正后的新工程重出：1172 线/130 孔） |

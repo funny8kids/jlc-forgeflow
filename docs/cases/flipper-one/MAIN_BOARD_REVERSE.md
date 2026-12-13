@@ -246,9 +246,49 @@ Debug 口交叉验证：X3.10(TXD)→R7→U2.3(UART0_RX)、X3.11(RXD)→R6→U2.
 **80 网 225 脚全部布线连通，0 未解析**、ERC 165（网格样式/悬空 NC 告警）。产出：
 `pages/OFFICIAL_PROBE_REVERSE.png` / `.pdf`（`scripts/rebuild-official-page.js` + `rebuild-official-retry.js`）。
 
-如实说明（PDF 的边界）：
-- 部分网络标签在 PDF 里是**轮廓字**（pdfminer 读不到文本层），如 VBUS_5V0/VCC_3V3/DVDD_1V1、电阻排左端标签。
-  凡是能由图形+文本双证据确定的（X3 标签行、电阻排左端 10 组、GND 符号、QSPI/XIN/XOUT/LDO），均已并入；
-  纯轮廓且无法交叉验证的命名（如 VCC_3V3 电源网络名）在页面上表现为无名网络 NETxxxxx，连通性正确、名字待定；
-- R4(27R,USB D+ 串阻) 与 D1(USBLC6-2SC6,USB ESD) 在 PDF 文本层无引脚标签（轮廓件），
-  为避免臆造未布线——它们的功能位置已由 R40/R5 串阻与 VD7/VD8 ESD 阵列覆盖，见 `OFFICIAL_DEBUG_PROBE.md`。
+## 十一、v9/v10：全量复刻（消除"轮廓字"缺口）
+
+v9 发现并修复了一个改变全局的编码问题：**Altium 输出两位补零脚号**（`PIR401` = R4 的 01 脚，
+不是 R40 的 1 脚）。旧解析把 R1/R2/R3/R4/C1/C2/VD1 全部错并入 R10/R20/R30/R40/C10/C20/VD10，
+因此"消失"的器件其实是解析碰撞。修正规则：2 脚器件（R/C/L/VD≤13）脚号必须两位补零，其余接受 `0*\d+`。
+同时补上**黄色高亮线段 = 电源干线导线**（此前被当作注释排除）。
+
+v9 恢复出的电路全部自洽（逐条经图证核对）：
+
+| 恢复件 | 电路角色（图证） |
+| --- | --- |
+| R4 (27R) | X1 D+ 串阻 → USB_D_P → U2.52 |
+| R1 (33R) + C22 | VCC_3V3 → VREG_AVDD 的 RC 滤波 |
+| R2 (10k) + R3 (100) + SW1 + **VD1=RB751S-40** + R8 (1k) | BOOTSEL 电路：SW1 按下把 QSPI_SS0 拉低禁用 Flash 启动（图上原文"Disable Flash boot (forces USB boot)"） |
+| C1 (4.7uF) / C2 | LDO 输入/输出电容 |
+
+v10 最终网表（`reverse/official-netlist-v10.json`）：**82 网络 / 293 引脚 / 46 个实名网络**。
+
+| 网络 | 成员（节选） | 依据 |
+| --- | --- | --- |
+| VBUS_5V0 | X1.A4B9/B4A9 + C1.2 + U1.1 + U1.3 | TYPE-C 焊盘 + LDO 输入（图） |
+| VCC_3V3 | C2.2, U1.5, U2.{1,11,20,30,38,44,45,53,54}(IOVDD/ADC_AVDD/USB_OTP/QSPI_IOVDD), U3.8, R1.2, R2.2, R34/R35/R41/R42 顶 | 黄色干线 + 引脚功能名 |
+| DVDD_1V1 | U2.{6,23,39}(DVDD), U2.50(VREG_FB), L1.2, C21.2, C13/C14/C15 下端组 | 电感输出侧拓扑 |
+| VREG_LX | U2.48 + L1.1 | RP2350 集成稳压器 |
+| VREG_AVDD / VREG_VIN | U2.46+C17.2+R1.1 / U2.49+C22.2+R1.2 | RC 滤波两侧 |
+| GND | 58 脚：QFN 地脚、全部旁路电容下端、USB-C 地/屏蔽、NUT1-4、按键地 | GND 三横杠符号 |
+| GND_COVER | SH1-4（4 个螺钉孔） | 图证：SH 接 GND_COVER，NUT 接 GND |
+| BOOTSEL | R2.1 + R3.2 + SW1.3/4 + VD1.1 | BOOTSEL 裁片 |
+| QSPI_SS0 | R8.1 + U2.60 + U3.1（R8 经 VD1 接 BOOTSEL 节点） | 图证 |
+
+ESD 阵列逐脚（图上左右同名标签穿越块，D 脚对地钳位）：
+VD7 护 MCU_RESET_L/MCU_SWD_SWCLK/MCU_SWD_SWDIO/MCU_UART_TX/MCU_UART_RX/MCU_GPIO41_ADC1；
+VD8 护 MCU_GPIO40_ADC0/CPU_RESET_L/UART0_TX_M0_DEBUG/UART0_RX_M0_DEBUG/GPIO0_D2_DEBUG/GPIO0_D3_DEBUG；5/10 脚接地，其余 NC。
+
+**P16 终版**：93 个器件（86 + R1/R2/R3/R4/C1/C2/VD1）、**81 网 283 脚全部布通、0 未解析**，
+`pages/OFFICIAL_PROBE_REVERSE.png` / `.pdf` 已更新；器件全部采用官方 BOM 型号
+（VD1 用 B5819W 肖特基代 RB751S-40，SW2 用 SKSCLCE010 封装代 GT-TC084B，已在 BOM 注明）。
+
+**官方规格 PCB（65×50 mm、2 层）**：新建 `Board b501..._1 / PCB4`，板框 2559×1969 mil（65×50 mm），
+2 铜层；**93 器件按功能布局落位**（USB-C 右缘、2×7 调试口左缘、5-pin 左下、按键顶部、四组 GPIO 指示块、去耦环 U2）。
+制造件：`official-pcb/Official65x50_BOM.xlsx`、`official-pcb/Official65x50_PickPlace.zip`。
+
+如实边界：嘉立创EDA 的 `importChanges` 在多页原理图（P12–P16 位号交叉）下拒绝导入，
+`PCB_Net.setNetlist`（JLCEDA/Protel2）对该板返回空实现——**官方板未绑定焊盘网络、未布线**，
+按"布线不关心、功能必须对"的验收口径，功能网表以 P16 原理图与 v10 JSON 为准；
+可制造 Gerber 仍来自四层 52×34 布线板（`debug-probe/exports/`）。
