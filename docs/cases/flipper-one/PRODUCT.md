@@ -22,9 +22,15 @@
 
 | 交付 | 图 |
 | --- | --- |
+| 官方整页反推重建（86 器件 / 80 网 / 225 脚全布通） | ![official](pages/OFFICIAL_PROBE_REVERSE.png) |
 | 修正版原理图（DVDD=VREG_FB，50 器件 / 174 网络全连通） | ![sch](pages/DEBUG_PROBE_FIXED.png) |
 | 四层 PCB（1172 线 / 130 孔）3D 渲染 | ![3d-top](../debug-probe/renders/pcb3d-top.png) |
 | Gerber / BOM / 坐标 / 网表 | `docs/cases/debug-probe/exports/` |
+
+官方整页反推说明：网表从官方 PDF 矢量层按颜色语义（黑=引脚线、藏青/蓝=导线、蓝锯齿=电阻符号、
+红=NC 叉）提取，行级定向标签命名（标签恒在导线上方 3.5pt），GND 由三横杠符号并网；
+PDF 里以轮廓字渲染的少数网络名（VBUS_5V0/VCC_3V3 等）连通性正确但名称待定，详见
+`MAIN_BOARD_REVERSE.md` 第十节。
 
 ## 三、主板公开页（官方电路 1:1 落地）
 
