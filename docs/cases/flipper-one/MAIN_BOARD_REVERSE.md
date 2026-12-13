@@ -97,22 +97,22 @@
 | Sheet 23/32（2026-11-18） | SIM / eSIM | `official-sch-sim.png` |
 
 ### GPIO 口（Sheet 4）
-- 连接器 **X10**（GPIO_13BP），14 根 GPIO（GPIO4_A1..A4、B0..B4、GPIO_13B_D3B/ADC1）+ 3V3/5V/GND/D+/D-
-- 3.3 V 电源：**TPS62913DRGR**（U18，4.5–17 V 输入）→ `GPIO_3V3_FILT`，4.7 µH + 22 µF
-- 3.0 V 电源：**TPS62A43DRLR**（U26）由 `VCCB4V8_SYS` 降压 → `GPIO_3V0_FILT`，1.5 µH + 22 µF×2
-- ESD：4 颗 **ECLAMP2424P**（U101–U104）保护全部 GPIO 与 USB 线；USB 串 22 Ω（R1466/R1468）
+- 连接器 **X10**：0015453620，**20 脚 2.54 mm 表面贴排针**（BOM 实测），14 根 GPIO + 3V3/5V/GND/D+/D-
+- 3.3 V 保护：**TPS259521DSGR**（U18，可调限流 2.54 A 电子保险丝，PDSO8）→ `GPIO_3V3_FILT`（非 DCDC）
+- 3.0 V 电源：**TPS56242DRLR**（U39，3–16 V 4 A 同步降压，SOT-563）→ `GPIO_3V0_FILT`，1.5 µH（L25）+ 22 µF×2
+- ESD：4 颗 **RCLAMP0524P**（VD26/27/41/51，DFN2510 四路 TVS）+ ESD230B1W0201 ×2；GPIO 串 51 Ω（R250/R251/R391–R402，共 14 颗）
 
 ### M.2 Key B（Sheet 18）
-- 连接器 **X4（X4D7010B2012，Key B）**；PCIe TX/RX 用 220 nF 交流耦合（C311–C314），0 Ω DNP（R124–R127）
-- 3.3 V：**TPS62A02DRLR**（U8，VFB 0.6 V）由 `VCCB4V8_SYS` 降压 → `VCC3V3_M2`，1.5 µH
+- 连接器 **X4 = MDT670B0242**（M.2 Key B，H 6.7 mm，16 Gb/s）；PCIe 交流耦合 100 nF（C311–C314）+ 0 Ω（R174–R177）
+- 3.3 V：**TPS564247DRLR**（U8，3–16 V 4 A FCCM 同步降压）→ `VCC3V3_M2`，1.5 µH（L13）+ 22 µF×4；OR-ing：RB751S-40（VD9）
 - 控制信号 **74AHC1G125** 缓冲（U20）；SIM 走线 `M2_SIM_*`
 - 页内附 PCIe M.2 Key B 引脚定义与国家/地区配置表
 
 ### SIM / eSIM（Sheet 23）
-- SIM 切换：**FSA2567MPX**（U5）；电平转换：**NX3L4684T**（U41/U42）
-- eSIM：**ST4SIM**（U166/U16A），I²C 电平 1.8 V（`VCCQ_1V8_S0`），地址由 R279/R287 0 Ω 选择
-- SIM 卡座 **X5（SIM-115-AKP7）**；SIM_DETECT 经 **74LVC1G3157DCKR**（U19）
-- ESD：VTVS 系列（VTVS21/22/23/24/27…）+ 10 kΩ 上拉（R141–R144）
+- SIM 切换：**FSA2567MPX-TP**（U5）；OR 控制：**MX66100T**（U40/U42，理想二极管控制器）
+- eSIM：**ST4SIM**（U16），I²C 电平 1.8 V，地址/上拉由 4.7k（R266/R279/R282/R287）选择
+- SIM 卡座 **X9 = SMN-315-ARP7**（nano-SIM 推推式）；SIM_DETECT 经 **SN74LVC1G3157DCKR**（U19）
+- ESD：**ESD241B1W0201E6327XTSA1** ×5（VD21–25）+ 10 kΩ 上拉（R198/R245）
 
 ### 工程信息
 - 原理图项目：**Flipper FZCO / Dual Silicon Oasis / Dubai, Building A1**
@@ -134,3 +134,49 @@
 
 > 落地替代（库里没有原型号时）：TPS62913DRGR→TPS62913RPUR；TPS62A43DRLR→TPS62A01DRLR 配分压；
 > ECLAMP2424P→ECLAMP2410P 或 TPD4E05U06；X10→CON_2X19PIN_2D54。
+
+## 七、三页官方 BOM（查看器 BOM 标签原样抄录，可作为复刻直接采购）
+
+### GPIO 口页（41 件 / 21 种）
+| 型号 | 位号 | 数量 |
+| --- | --- | --- |
+| 0015453620（20P 2.54 排针） | X10 | 1 |
+| TPS259521DSGR（eFUSE 2.54A） | U18 | 1 |
+| TPS56242DRLR（4A 同步降压） | U39 | 1 |
+| RCLAMP0524P（四路 TVS） | VD26、VD27、VD41、VD51 | 4 |
+| ESD230B1W0201E6327XTSA1 | VD52、VD53 | 2 |
+| Inductor 1.5uH ±20% 5A | L25 | 1 |
+| Capacitor 22uF/6.3V 0603 | C532、C533 | 2 |
+| Capacitor 10uF/16V 0603 | C529、C530 | 2 |
+| Capacitor 1uF/16V 0201 | C406 | 1 |
+| Capacitor 100nF/16V 0201 | C405 | 1 |
+| Capacitor 33pF/56pF/0201 | C407、C531 | 2 |
+| Resistor 51R（GPIO 串阻） | R250、R251、R391–R402 | 14 |
+| Resistor 22R（USB 串阻） | R146、R152 | 2 |
+| Resistor 1k / 100k / 221k / 30.1k / 40.2k / 60.4k | R252 / R253,R411 / R412 / R413 / R414 / R415 | 各 1–2 |
+
+### M.2 Key B 页（49 件 / 24 种）
+| 型号 | 位号 | 数量 |
+| --- | --- | --- |
+| MDT670B0242（M.2 Key B 座） | X4 | 1 |
+| TPS564247DRLR（4A 同步降压） | U8 | 1 |
+| RB751S-40（肖特基） | VD9 | 1 |
+| 9774050243R（M2 铜柱 H6.7） | NUT1、NUT2 | 2 |
+| Inductor 1.5uH 5A | L13 | 1 |
+| 22uF×4 / 10uF×2 / 1uF×2 / 100nF×7 / 56pF / 39–3.9pF 01005..0201 | C310,C323,C328,C329 / C325,C326 / C309,C322 / C308,C311-314,C321,C327 / C324 / C302-307,C315-320 | — |
+| Resistor 100R/10k/0R/2.2k/150k/33k/100k | R142,R143 / R171-173 / R174-177 / R178 / R179 / R180 / R181 | — |
+
+### SIM / eSIM 页（38 件 / 19 种）
+| 型号 | 位号 | 数量 |
+| --- | --- | --- |
+| ST4SIM（eSIM） | U16 | 1 |
+| FSA2567MPX-TP（SIM 切换） | U5 | 1 |
+| SN74LVC1G3157DCKR（2:1 模拟开关） | U19 | 1 |
+| MX66100T（OR 控制器/理想二极管） | U40、U42 | 2 |
+| SMN-315-ARP7（nano-SIM 推推座） | X9 | 1 |
+| ESD241B1W0201E6327XTSA1 | VD21–VD25 | 5 |
+| RB751S-40 | VD72、VD74 | 2 |
+| DMN26D0UT-7（N-MOS） | VT24、VT25 | 2 |
+| 1uF/100nF/220nF/33pF + 10k/47k/0R/100R/4.7k | C116 / C118,C133,C227 / C399 / C400；R198,R245 / R204,R255 / R246-248 / R249 / R266,R279,R282,R287 | — |
+
+> 以上为官方查看器 BOM 原样数据；文档第六节早期按截图口读的个别型号（TPS62913、ECLAMP2424P、NX3L4684 等）已按 BOM 校正。
