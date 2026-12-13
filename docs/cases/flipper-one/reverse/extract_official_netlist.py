@@ -89,10 +89,12 @@ def union(a, b):
 
 # 器件包围盒：同一 designator 的引脚文本位置的包围盒（外扩 2pt）
 boxes = {}
+pin_text_pts = []
 for cx, cy, t in texts:
     pin = split_pin(t)
     if not pin:
         continue
+    pin_text_pts.append((cx, cy))
     d = pin.split('.')[0]
     bx = boxes.setdefault(d, [cx, cy, cx, cy])
     bx[0] = min(bx[0], cx); bx[1] = min(bx[1], cy)
@@ -100,8 +102,16 @@ for cx, cy, t in texts:
 boxes = {d: (b[0]-2, b[1]-2, b[2]+2, b[3]+2) for d, b in boxes.items()}
 
 def inside_single(x1, y1, x2, y2):
+    def near_pin(x, y):
+        for px, py in pin_text_pts:
+            if (px - x) ** 2 + (py - y) ** 2 <= 3.2 ** 2:
+                return True
+        return False
     for (a, b, c, e) in boxes.values():
         if a <= x1 <= c and b <= y1 <= e and a <= x2 <= c and b <= y2 <= e:
+            # 端点贴着引脚文本的是引入线，必须保留
+            if near_pin(x1, y1) or near_pin(x2, y2):
+                return False
             return True
     return False
 
@@ -167,6 +177,7 @@ KNOWN = ['CPU_RESET_L','MCU_RESET_L','BOOTSEL','DEBUG','GND','GND_COVER','VBUS_5
          'UART0_TX','UART0_RX','UART1_TX','UART1_RX','UART0_TX_M0_DEBUG','UART0_RX_M0_DEBUG',
          'GPIO0_D2','GPIO0_D3','GPIO0_D2_DEBUG','GPIO0_D3_DEBUG','ADC_AVDD']
 KNOWN += ['GPIO%d' % i for i in range(0, 60)]
+KNOWN += ['GPIO%02d' % i for i in range(0, 48)]
 DECODE = {'NL' + n.replace('_', '0'): n for n in KNOWN}
 
 
@@ -194,26 +205,67 @@ for cx, cy, s in texts:
         if lab:
             label_items.append((cx, cy, lab))
 
-root_pins = defaultdict(list)
+raw_attach = []   # (designator, pin, root)
 for cx, cy, s in pin_items:
-    root, _d = nearest_root_d(cx, cy, radius_cells=4)
+    root, _d = nearest_root_d(cx, cy, radius_cells=8)
     if root is None:
         continue
-    root_pins[root].append(split_pin(s))
+    pin = split_pin(s)
+    raw_attach.append((pin.split('.')[0], pin, root))
 
-best_label = {}   # root -> (dist, label)
-for cx, cy, lab in label_items:
-    root, d = nearest_root_d(cx, cy, radius_cells=12)
-    if root is None:
+# 同一器件的两个引脚落到同一分量 = 小封装几何不可分 → 双双丢弃，保 IC/连接器可靠性
+by_dev = defaultdict(list)
+for dev, pin, root in raw_attach:
+    by_dev[dev].append((pin, root))
+drop = set()
+for dev, lst in by_dev.items():
+    roots = {r for _p, r in lst}
+    if len(lst) >= 2 and len(roots) == 1 and dev[0] in 'RCL':
+        for p, _r in lst:
+            drop.add(p)
+
+root_pins = defaultdict(list)
+seen_pin = set()
+for dev, pin, root in raw_attach:
+    if pin in drop or pin in seen_pin:
         continue
-    if root not in best_label or d < best_label[root][0]:
-        best_label[root] = (d, lab)
-root_labels = {r: {v[1]} for r, v in best_label.items()}
+    seen_pin.add(pin)
+    root_pins[root].append(pin)
+
+# 命名：把每个有引脚分量与「最近的标签文本」配对（比较到分量全部几何点的距离），
+# 同名标签分量再合并成同一网络。
+root_points = defaultdict(list)
+for k, p in point_by_key.items():
+    root_points[find(k)].append(p)
+
+def dist_root_to_pt(root, x, y):
+    best = 1e18
+    for px, py in root_points.get(root, []):
+        d = (px - x) ** 2 + (py - y) ** 2
+        if d < best:
+            best = d
+    return best ** 0.5
+
+# 每个标签实例只命名「它最近的那一个分量」，杜绝一个标签被多个相邻段同时认领
+root_best = {}   # root -> (dist, label)
+for cx, cy, lab in label_items:
+    best_root = None
+    bestd = 20.0
+    for root in root_pins.keys():
+        d = dist_root_to_pt(root, cx, cy)
+        if d < bestd:
+            bestd = d
+            best_root = root
+    if best_root is None:
+        continue
+    cur = root_best.get(best_root)
+    if cur is None or bestd < cur[0]:
+        root_best[best_root] = (bestd, lab)
+root_labels = {r: v[1] for r, v in root_best.items()}
 
 label_to_roots = defaultdict(set)
-for root, labels in root_labels.items():
-    for lb in labels:
-        label_to_roots[lb].add(root)
+for root, lb in root_labels.items():
+    label_to_roots[lb].add(root)
 
 nets = defaultdict(set)
 merged_roots = set()
