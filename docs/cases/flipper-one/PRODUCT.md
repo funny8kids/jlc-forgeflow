@@ -13,7 +13,10 @@
 | ![close](enclosure/renders-product/front-close.png) |
 | ![back](enclosure/renders-product/back-iso.png) |
 
-橙色饰圈、按键排、屏幕 UI、FLIPPER 丝印：官方 Mechanics 文档原文明确「The 3D model consists of three parts」——只有 Body / Back Plate / Antenna Rail 三件公开，按键件不在公开范围；STEP 中亦无对应实体，**未渲染、未臆造**。
+橙色件说明：官方 Mechanics 文档原文「The 3D model consists of three parts」——只公开 Body / Back Plate / Antenna Rail。
+渲染中的三处橙色饰圈是**我们按机身圆孔实测尺寸自设计的配件**（Φ13.4 大旋钮圈、Φ12 触摸圈、Φ7.2 小按键圈，
+圆心取自官方 STEP 的圆柱实测：47.97/3.68、-45.68/-15.42、61.10/-13.07），不是官方件；
+按键排、屏幕 UI、FLIPPER 丝印仍未做，官方只给了 2D 印刷稿。
 
 ## 二、Debug Probe（官方公开板）
 
