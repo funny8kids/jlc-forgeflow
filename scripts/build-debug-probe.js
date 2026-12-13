@@ -193,11 +193,11 @@ const out = { steps: [] };
 // 每次运行开新页，旧页保留，互不干扰。
 await eda.dmt_Project.waitForReady();
 let info = await eda.dmt_Project.getCurrentProjectInfo();
-if (!info || !info.data || !info.data[0]) {
+if (!info || !info.data || !info.data.find((b) => b.schematic)) {
   out.error = 'no project open in editor';
   return out;
 }
-const schUuid = info.data[0].schematic.uuid;
+const schUuid = info.data.find((b) => b.schematic).schematic.uuid;
 const newPage = await eda.dmt_Schematic.createSchematicPage(schUuid);
 out.newPage = newPage;
 await eda.dmt_Project.waitForReady();

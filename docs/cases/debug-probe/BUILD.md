@@ -77,3 +77,16 @@ PCB 需在重导入修正后的网络后重新出 Gerber。
   属编辑器侧工程状态损坏。**修正网络的 Gerber 需在新建工程里重建后导出**，旧错误 Gerber 已删除。
 - 主板的 P8–P10（GPIO/M.2/SIM）页在 PCB 重导入前已从该工程移除，防止污染探针板；其成品 PNG/PDF 已入库，
   重建脚本（`scripts/main-*.js`）可随时重建。
+
+## 2026-12-13 修复完成：新工程重建 + 正确 Gerber
+
+PCB 网络绑定损坏无法在原板上修复。用「健康原理图页 P12 + 新建 PCB + 新建 Board 绑定」重建成功：
+
+1. `build-debug-probe.js` 重建原理图 P12（ERC 50：网格样式 40 + 属性 1 + 悬空 NC 9，无悬空信号）
+2. `dmt_Pcb.createPcb()` + `dmt_Board.createBoard()` 新建板并绑定 → 首次导入即带网络
+   （U1 的 DVDD 三脚确认为 `VREG_FB`，41/61 焊盘有网络）
+3. `place-fresh.js` 按 board.json 摆放 50 器件并布线：**1172 段线 / 130 过孔 / 剩 10 飞线 / DRC 2 组**
+4. 导出修正版制造文件：`exports/DebugProbe_Gerber.zip`（64.4 KB）、BOM、坐标、网表
+
+错误 Gerber（DVDD 接 3V3）已被这一版替换。主板的 GPIO/M.2/SIM 三页此前已从该工程移出（防污染），
+成品图与 PDF 在 `docs/cases/flipper-one/pages/`，脚本 `scripts/main-*.js` 可随时重建。
