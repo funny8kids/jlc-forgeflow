@@ -1,0 +1,47 @@
+# Flipper One 复刻 — 成品页
+
+> 一份可直接审阅的成品索引：能复刻的都在这里，不能复刻的写清原因。
+
+## 一、整机外壳（官方几何 1:1）
+
+官方 `flipperone-mechanics` B.1 STEP 逐零件解析（CERN-OHL-P v2）：机身 154.90 × 67.11 × 38.07 mm、
+后盖 109.12 × 50.34 × 34.91 mm、天线导轨 104.02 × 20.57 × 34.88 mm、M.2 模块、SMA、螺丝、螺母。
+
+| 产品级渲染（深色机身 / 橙色天线导轨） |
+| --- |
+| ![front](enclosure/renders-product/front-iso.png) |
+| ![close](enclosure/renders-product/front-close.png) |
+| ![back](enclosure/renders-product/back-iso.png) |
+
+橙色饰圈、按键排、屏幕 UI、FLIPPER 丝印：官方只发布印刷图稿（AI/PDF），STEP 中无对应实体，**未渲染、未臆造**。
+
+## 二、Debug Probe（官方公开板）
+
+| 交付 | 图 |
+| --- | --- |
+| 修正版原理图（DVDD=VREG_FB，50 器件 / 174 网络全连通） | ![sch](pages/DEBUG_PROBE_FIXED.png) |
+| 四层 PCB（1172 线 / 130 孔）3D 渲染 | ![3d-top](../debug-probe/renders/pcb3d-top.png) |
+| Gerber / BOM / 坐标 / 网表 | `docs/cases/debug-probe/exports/` |
+
+## 三、主板公开页（官方电路 1:1 落地）
+
+| GPIO 口（官方 Sheet 4） | M.2 Key B（官方 Sheet 18） | SIM/eSIM（官方 Sheet 23） |
+| --- | --- | --- |
+| ![gpio](pages/MAIN_GPIO.png) | ![m2](pages/MAIN_M2.png) | ![sim](pages/MAIN_SIM.png) |
+
+M.2 的 67 个引脚逐脚照官方引脚表；三页 BOM 为官方查看器原表（可直接采购）。
+
+## 四、官方溯源
+
+- 官方原理图 PDF（Web Viewer → Derived Files）：`_reference/official-sch.pdf`
+- 装配视图、制造门户、官方 BOM：`OFFICIAL_DEBUG_PROBE.md`
+- 主板逆向报告：`MAIN_BOARD_REVERSE.md`
+- 官方 PDF 矢量网表逆向管线：`reverse/`
+
+## 五、边界（不粉饰）
+
+1. 主板 32 页原理图中官方只公开 3 页，SoC/PMIC/DDR 无公开资料；
+2. 橙色按键件、屏幕界面、品牌丝印只有 2D 印刷稿；
+3. Debug Probe 官方源文件整包受查看器注册限制未能下载（官方 PDF 已获得）。
+
+以上三点之外的公开材料，本仓库已全部做成可验证的成品件。

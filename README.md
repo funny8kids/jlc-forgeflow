@@ -408,6 +408,7 @@ node video/assemble.mjs          # ffmpeg 合成 MP4（缓推镜头 + 淡入淡�
 | Debug Probe 完整板 | 50 器件原理图（全连通）、四层 PCB（1237 线/134 孔）、Gerber/BOM/坐标/网表 | `docs/cases/debug-probe/` |
 | 主板公开页 | GPIO / M.2 Key B / SIM-eSIM 三页按官方电路在嘉立创EDA落地（56/90/75 线，0 未解析），PDF 合订 | `docs/cases/flipper-one/pages/` |
 
+- 成品页（渲染+图纸+边界一页看完）：`docs/cases/flipper-one/PRODUCT.md`
 - 总装清单：`docs/cases/flipper-one/DELIVERABLES.md`
 - 主板逆向（架构 + 官方三页 BOM 原表 + 未公开边界）：`docs/cases/flipper-one/MAIN_BOARD_REVERSE.md`
 - 官方发布参数对照：`docs/cases/flipper-one/OFFICIAL_DEBUG_PROBE.md`
