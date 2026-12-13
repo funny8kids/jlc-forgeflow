@@ -14,7 +14,7 @@ from pdfminer.layout import LTCurve, LTLine, LTTextContainer, LTChar, LTTextLine
 
 PDF = r'H:\游戏\嘉立创\_reference\official-sch.pdf'
 OUT = r'H:\游戏\嘉立创\_reference\official-netlist.json'
-TOL = 1.2  # pt，端点吸附容差
+TOL = 2.0  # pt，端点吸附容差
 
 DES = ['NUT1','NUT2','NUT3','NUT4','SH1','SH2','SH3','SH4','ZQ1','SW1','SW2','VT1','VT2','VT3','VT4','VD1','VD2','VD3','VD4','VD5','VD6','VD7','VD8','VD9','VD10','VD11','VD12','VD13','X1','X2','X3','U1','U2','U3','L1'] + ['C%d' % i for i in range(1, 30)] + ['R%d' % i for i in range(1, 50)]
 DES.sort(key=len, reverse=True)
@@ -104,7 +104,7 @@ boxes = {d: (b[0]-2, b[1]-2, b[2]+2, b[3]+2) for d, b in boxes.items()}
 def inside_single(x1, y1, x2, y2):
     def near_pin(x, y):
         for px, py in pin_text_pts:
-            if (px - x) ** 2 + (py - y) ** 2 <= 3.2 ** 2:
+            if (px - x) ** 2 + (py - y) ** 2 <= 6.8 ** 2:
                 return True
         return False
     for (a, b, c, e) in boxes.values():
@@ -238,13 +238,34 @@ root_points = defaultdict(list)
 for k, p in point_by_key.items():
     root_points[find(k)].append(p)
 
+root_segs = defaultdict(list)
+for x1, y1, x2, y2 in lines:
+    root_segs[find(key(x1, y1))].append((x1, y1, x2, y2))
+
+
+def pt_seg_dist(px, py, x1, y1, x2, y2):
+    dx, dy = x2 - x1, y2 - y1
+    L2 = dx * dx + dy * dy
+    if L2 <= 1e-9:
+        return ((px - x1) ** 2 + (py - y1) ** 2) ** 0.5
+    t = ((px - x1) * dx + (py - y1) * dy) / L2
+    t = max(0.0, min(1.0, t))
+    qx, qy = x1 + t * dx, y1 + t * dy
+    return ((px - qx) ** 2 + (py - qy) ** 2) ** 0.5
+
+
 def dist_root_to_pt(root, x, y):
     best = 1e18
     for px, py in root_points.get(root, []):
         d = (px - x) ** 2 + (py - y) ** 2
         if d < best:
             best = d
-    return best ** 0.5
+    best = best ** 0.5
+    for (x1, y1, x2, y2) in root_segs.get(root, []):
+        d = pt_seg_dist(x, y, x1, y1, x2, y2)
+        if d < best:
+            best = d
+    return best
 
 # 每个标签实例只命名「它最近的那一个分量」，杜绝一个标签被多个相邻段同时认领
 root_best = {}   # root -> (dist, label)
