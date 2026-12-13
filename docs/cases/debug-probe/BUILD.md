@@ -12,17 +12,17 @@
 | 布局 | 按 `board.json` 的 mm 坐标摆放（连接器、按键、LED 与外壳开口同源） |
 | 层数 | 4 层（Top / Bottom / Inner1 / Inner2）——RP2350 要求 USB 差分对下方完整地，双层板做不到 |
 | 板框 | 52 × 34 mm（46 × 30 装不下，自动布线收不了尾） |
-| 布线 | 自动布线 1210 段线 / 100 个过孔 |
-| 导出 | 原理图 PNG（300 dpi）、网表 JSON、BOM xlsx、坐标文件、Gerber、PCB PDF、3D STEP |
+| 布线 | 自动布线 + 手工补 QSPI 总线，1210+ 段线 / 100+ 过孔 |
+| 导出 | 原理图 PNG、网表 JSON、BOM xlsx、坐标文件、Gerber（均已入库 exports/）；PCB PDF、3D STEP 可用脚本再导 |
 
-导出物在 `exports/`（Gerber/PDF/STEP 因体积未入库，用 `scripts/export-probe.js` 重新导出）。
+导出物在 `exports/`：原理图 PNG、网表、BOM、坐标、Gerber。PDF/STEP 用 `scripts/export-probe.js` 重新导出。
 
 ## 尚未收尾（如实记录）
 
 | 项 | 现状 |
 | --- | --- |
-| 飞线 | 19 根未连通，集中在 QSPI 总线（SS/SD0/SD1/SD2/SD3）、BOOT_BTN、GND 等 |
-| DRC | 132 条：96 条轨道-焊盘/焊盘-焊盘间距低于 6 mil，36 条 Common |
+| 飞线 | 实质连通完成；剩 6 个 0.00–0.01 mil 的零长飞线（同网络铜已相接，工具贴合点显示） |
+| DRC | 2 处间距错误：U3 出线区 GND 与 QSPI_SS/QSPI_SD1 顶层连线最近 0–2.6 mil（规则 ≥4 mil） |
 | 规则 | 已切到多层板预设并保存失败（saveRuleConfiguration 返回 false），自动布线按 5 mil 出线，需人工重布 |
 
 原因：46 × 30 mm 板框里塞了 QFN-60 + TFBGA-24 + 两个 1.27 mm 连接器 + 10 组 LED（已放大到 52 × 34），
