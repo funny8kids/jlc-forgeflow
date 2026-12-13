@@ -16,11 +16,33 @@ PDF = r'H:\游戏\嘉立创\_reference\official-sch.pdf'
 OUT = r'H:\游戏\嘉立创\_reference\official-netlist.json'
 TOL = 1.2  # pt，端点吸附容差
 
+DES = ['NUT1','NUT2','NUT3','NUT4','SH1','SH2','SH3','SH4','ZQ1','SW1','SW2','VT1','VT2','VT3','VT4','VD1','VD2','VD3','VD4','VD5','VD6','VD7','VD8','VD9','VD10','VD11','VD12','VD13','X1','X2','X3','U1','U2','U3','L1'] + ['C%d' % i for i in range(1, 30)] + ['R%d' % i for i in range(1, 50)]
+DES.sort(key=len, reverse=True)
+
+
+def split_pin(s):
+    if not s.startswith('PI'):
+        return None
+    body = s[2:]
+    for d in DES:
+        if body.startswith(d):
+            rest = body[len(d):]
+            if rest.isdigit() and 1 <= len(rest) <= 3:
+                return d + '.' + str(int(rest))
+    return None
+
 lines = []
 texts = []  # (cx, cy, s)
 
+WIRE_COLORS = None
+
 def walk(el):
     if isinstance(el, (LTLine, LTCurve)):
+        col = getattr(el, 'stroking_color', None)
+        if isinstance(col, list):
+            col = tuple(col)
+        if col and abs(col[0]) < 0.1 and col[1] > 0.6 and col[2] < 0.1:
+            return  # 绿色注释线
         try:
             pts = el.pts
         except Exception:
@@ -65,6 +87,26 @@ def union(a, b):
         parent[rb] = ra
 
 
+# 器件包围盒：同一 designator 的引脚文本位置的包围盒（外扩 2pt）
+boxes = {}
+for cx, cy, t in texts:
+    pin = split_pin(t)
+    if not pin:
+        continue
+    d = pin.split('.')[0]
+    bx = boxes.setdefault(d, [cx, cy, cx, cy])
+    bx[0] = min(bx[0], cx); bx[1] = min(bx[1], cy)
+    bx[2] = max(bx[2], cx); bx[3] = max(bx[3], cy)
+boxes = {d: (b[0]-2, b[1]-2, b[2]+2, b[3]+2) for d, b in boxes.items()}
+
+def inside_single(x1, y1, x2, y2):
+    for (a, b, c, e) in boxes.values():
+        if a <= x1 <= c and b <= y1 <= e and a <= x2 <= c and b <= y2 <= e:
+            return True
+    return False
+
+lines = [ln for ln in lines if not inside_single(*ln)]
+
 point_by_key = {}
 for x1, y1, x2, y2 in lines:
     a, b = key(x1, y1), key(x2, y2)
@@ -75,10 +117,10 @@ for x1, y1, x2, y2 in lines:
     point_by_key.setdefault(b, (x2, y2))
 
 
-def nearest_root(cx, cy, radius_cells=12):
+def nearest_root_d(cx, cy, radius_cells=12):
     kx, ky = key(cx, cy)
     best = None
-    bestd = 1e9
+    bestd = 1e18
     for dx in range(-radius_cells, radius_cells + 1):
         for dy in range(-radius_cells, radius_cells + 1):
             k = (kx + dx, ky + dy)
@@ -90,8 +132,13 @@ def nearest_root(cx, cy, radius_cells=12):
                 bestd = d
                 best = k
     if best is None:
-        return None
-    return find(best)
+        return None, None
+    return find(best), bestd
+
+
+def nearest_root(cx, cy, radius_cells=12):
+    r, _ = nearest_root_d(cx, cy, radius_cells)
+    return r
 
 # 网络名候选（与官方网络命名一致的 token）
 NET_RE = re.compile(r'^(?!PI|CO|NL)[A-Z][A-Z0-9_]{2,}$')
@@ -136,27 +183,32 @@ def decode_label(tok, names):
 
 NAME_SET = set(KNOWN)
 
+# 两阶段挂接：先引脚（小半径真距离），再标签（只挂到最近的有引脚分量）
+pin_items = []
+label_items = []
 for cx, cy, s in texts:
-    root = nearest_root(cx, cy)
-    if root is None:
-        continue
-    comp_index[root].append((cx, cy, s))
-
-# 第一遍：每个分量收集引脚；同名网络标签跨分量合并
-root_pins = {}
-root_labels = defaultdict(set)
-for root, items in comp_index.items():
-    pins = []
-    for cx, cy, s in items:
-        pin = split_pin(s)
-        if pin:
-            pins.append(pin)
-            continue
+    if split_pin(s):
+        pin_items.append((cx, cy, s))
+    else:
         lab = decode_label(s, NAME_SET)
         if lab:
-            root_labels[root].add(lab)
-    if pins:
-        root_pins[root] = pins
+            label_items.append((cx, cy, lab))
+
+root_pins = defaultdict(list)
+for cx, cy, s in pin_items:
+    root, _d = nearest_root_d(cx, cy, radius_cells=4)
+    if root is None:
+        continue
+    root_pins[root].append(split_pin(s))
+
+best_label = {}   # root -> (dist, label)
+for cx, cy, lab in label_items:
+    root, d = nearest_root_d(cx, cy, radius_cells=12)
+    if root is None:
+        continue
+    if root not in best_label or d < best_label[root][0]:
+        best_label[root] = (d, lab)
+root_labels = {r: {v[1]} for r, v in best_label.items()}
 
 label_to_roots = defaultdict(set)
 for root, labels in root_labels.items():
